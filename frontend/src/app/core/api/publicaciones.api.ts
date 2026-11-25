@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
@@ -16,13 +16,22 @@ export interface PublicacionResumen {
   readonly publicadaEn: string;
 }
 
+/** Filtros combinables de la cartelera. Un campo ausente no filtra. */
+export interface FiltroCartelera {
+  readonly categoria?: string;
+  readonly autorId?: string;
+}
+
 /** Cliente de publicaciones-service (puerto 8080 vía proxy o nginx). */
 @Injectable({ providedIn: 'root' })
 export class PublicacionesApi {
   private readonly http = inject(HttpClient);
   private readonly base = '/api/publicaciones';
 
-  listar(): Observable<PublicacionResumen[]> {
-    return this.http.get<PublicacionResumen[]>(this.base);
+  listar(filtro: FiltroCartelera = {}): Observable<PublicacionResumen[]> {
+    let params = new HttpParams();
+    if (filtro.categoria) params = params.set('categoria', filtro.categoria);
+    if (filtro.autorId) params = params.set('autorId', filtro.autorId);
+    return this.http.get<PublicacionResumen[]>(this.base, { params });
   }
 }

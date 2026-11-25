@@ -48,6 +48,29 @@ describe('CarteleraStore', () => {
     expect(store.error()).toBeNull();
   });
 
+  it('envía los dos filtros sin espacios y omite los vacíos', () => {
+    store.filtrar({ categoria: ' Ventas ', autorId: 'a-1' });
+    const ambos = backend.expectOne((r) => r.url === '/api/publicaciones');
+    expect(ambos.request.params.get('categoria')).toBe('Ventas');
+    expect(ambos.request.params.get('autorId')).toBe('a-1');
+    ambos.flush([]);
+    expect(store.vacia()).toBe(true);
+
+    store.filtrar({ categoria: '  ', autorId: '' });
+    const ninguno = backend.expectOne('/api/publicaciones');
+    expect(ninguno.request.params.keys()).toEqual([]);
+    ninguno.flush([]);
+  });
+
+  it('cancela la petición anterior al cambiar de filtro', () => {
+    store.filtrar({ categoria: 'Ventas' });
+    const primera = backend.expectOne((r) => r.params.get('categoria') === 'Ventas');
+    store.filtrar({ categoria: 'Clases' });
+    expect(primera.cancelled).toBe(true);
+    backend.expectOne((r) => r.params.get('categoria') === 'Clases').flush([]);
+    expect(store.filtro()).toEqual({ categoria: 'Clases' });
+  });
+
   it('guarda el ProblemDetail si la carga falla', () => {
     store.cargar();
     backend
