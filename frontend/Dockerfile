@@ -12,7 +12,7 @@ FROM nginx:stable-alpine
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=construccion /app/dist/frontend/browser /usr/share/nginx/html
 
-# Destinos de /api/*. Los nombres de servicio los fija el compose (CACM-1).
+# Destinos de /api/*. Coinciden con los nombres del compose.
 ENV PUBLICACIONES_URL=http://publicaciones-service:8080 \
     MODERACION_URL=http://moderacion-service:8081
 
