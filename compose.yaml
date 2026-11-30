@@ -88,6 +88,23 @@ services:
       moderacion-service:
         condition: service_started
 
+  # Cliente Angular servido por nginx; reenvía /api/* a los dos servicios.
+  frontend:
+    build: ./frontend
+    environment:
+      PUBLICACIONES_URL: ${PUBLICACIONES_URL:-http://publicaciones-service:8080}
+      MODERACION_URL: ${MODERACION_URL:-http://moderacion-service:8081}
+    ports:
+      - "${FRONTEND_PORT:-4200}:80"
+    depends_on:
+      - publicaciones-service
+      - moderacion-service
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
 volumes:
   publicaciones-data:
   moderacion-data:
