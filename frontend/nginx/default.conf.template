@@ -1,0 +1,41 @@
+# Plantilla: la imagen de nginx reemplaza ${PUBLICACIONES_URL} y ${MODERACION_URL} al arrancar.
+# Replica en el contenedor el mismo enrutamiento que proxy.conf.json en desarrollo.
+
+server {
+    listen 80;
+    server_tokens off;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+    # DNS interno de Docker. Con el destino en una variable, nginx resuelve el nombre en cada
+    # petición: arranca aunque los servicios aún no existan y responde 502 mientras tanto.
+    resolver 127.0.0.11 valid=10s ipv6=off;
+
+    location ~ ^/api/publicaciones(/|$) {
+        set $publicaciones ${PUBLICACIONES_URL};
+        proxy_pass $publicaciones;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # moderacion-service expone /api/...; el prefijo /api/moderacion se reescribe a /api.
+    location ~ ^/api/moderacion(/|$) {
+        set $moderacion ${MODERACION_URL};
+        rewrite ^/api/moderacion/?(.*)$ /api/$1 break;
+        proxy_pass $moderacion;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Rutas del cliente (/cartelera, /moderacion): todas sirven index.html.
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
