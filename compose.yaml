@@ -1,5 +1,4 @@
 services:
-  # Base de datos para publicaciones-service
   publicaciones-db:
     image: postgres:15-alpine
     container_name: publicaciones-db
@@ -8,11 +7,15 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     ports:
-      - "5432:5432"
+      - "5434:5432"
     volumes:
       - publicaciones-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d publicaciones_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
-  # Base de datos para moderacion-service
   moderacion-db:
     image: postgres:15-alpine
     container_name: moderacion-db
@@ -21,12 +24,15 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     ports:
-      # Puerto 5433 en la máquina host para no chocar con la otra BD
       - "5433:5432"
     volumes:
       - moderacion-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d moderacion_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
-  # Corredor de mensajes
   rabbitmq:
     image: rabbitmq:3-management-alpine
     container_name: rabbitmq-broker
@@ -34,10 +40,53 @@ services:
       RABBITMQ_DEFAULT_USER: guest
       RABBITMQ_DEFAULT_PASS: guest
     ports:
-      # Puerto de comunicación para los servicios Spring Boot
       - "5672:5672"
-      # Puerto del panel de administración web
       - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  moderacion-service:
+    build:
+      context: ./moderacion-service
+      dockerfile: Dockerfile
+    container_name: moderacion-service
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://moderacion-db:5432/moderacion_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_AMQP_DESERIALIZATION_TRUST_ALL: "true"
+    depends_on:
+      moderacion-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  publicaciones-service:
+    build:
+      context: ./publicaciones-service
+      dockerfile: Dockerfile
+    container_name: publicaciones-service
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://publicaciones-db:5432/publicaciones_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      SPRING_RABBITMQ_HOST: rabbitmq
+      MODERACION_SERVICE_URL: http://moderacion-service:8081
+    depends_on:
+      publicaciones-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      moderacion-service:
+        condition: service_started
 
 volumes:
   publicaciones-data:
