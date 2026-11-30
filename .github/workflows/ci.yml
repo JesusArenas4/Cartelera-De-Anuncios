@@ -1,0 +1,82 @@
+# Compila y prueba los dos servicios y el cliente Angular en cada push y pull request.
+# Exigir este workflow antes de fusionar a main se configura en GitHub: Settings > Branches.
+
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (${{ matrix.servicio }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        servicio: [publicaciones-service, moderacion-service]
+    defaults:
+      run:
+        working-directory: ${{ matrix.servicio }}
+    env:
+      # Perfil con H2: las pruebas no necesitan PostgreSQL.
+      SPRING_PROFILES_ACTIVE: test
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      # verify corre las pruebas y exige 70 % de instrucciones cubiertas en dominio
+      - name: Compilar y probar
+        run: mvn -B verify
+
+      - name: Subir informe de cobertura (JaCoCo)
+        if: success() || failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: jacoco-${{ matrix.servicio }}
+          path: ${{ matrix.servicio }}/target/site/jacoco/
+          if-no-files-found: warn
+          retention-days: 14
+
+  frontend:
+    name: Frontend (Angular, Node 22)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Mientras frontend/ no esté en la rama, el job termina en verde sin hacer nada.
+      - name: Detectar frontend/
+        id: detectar
+        run: |
+          if [ -f frontend/package.json ]; then
+            echo "existe=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "existe=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v7
+        if: steps.detectar.outputs.existe == 'true'
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar, compilar y probar
+        if: steps.detectar.outputs.existe == 'true'
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          npm test -- --watch=false
