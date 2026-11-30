@@ -106,6 +106,7 @@ Servicios transversales: Keycloak (Identidad y JWT) · Almacenamiento de Objetos
 | `publicaciones-db` | `5434` | `5432` | BD `publicaciones_db` (`postgres` / `postgres`) |
 | `moderacion-db` | `5433` | `5432` | BD `moderacion_db` (`postgres` / `postgres`) |
 | `rabbitmq-broker` | `5672` / `15672` | `5672` / `15672` | Panel web en `http://localhost:15672` (`guest` / `guest`) |
+| `keycloak` | `8180` | `8080` | Consola en `http://localhost:8180` (`admin` / `admin`). Realm `cartelera`, cliente `cartelera-app`, usuarios `autor1` (rol `autor`) y `moderador1` (rol `moderador`). Credenciales solo de desarrollo |
 
 ### Verificación Rápida de Comunicación entre Servicios
 
