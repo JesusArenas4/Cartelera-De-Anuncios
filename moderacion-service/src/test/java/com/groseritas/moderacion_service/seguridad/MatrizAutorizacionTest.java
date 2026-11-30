@@ -64,7 +64,8 @@ class MatrizAutorizacionTest {
     /** Filas abiertas a los dos roles. */
     static Stream<Arguments> filasParaAmbosRoles() {
         return Stream.of(
-                Arguments.of(HttpMethod.GET, "/api/restricciones/autores/a-1/vigente"));
+                // El token de prueba es de "u-1": un autor solo pasa con su propia restricción.
+                Arguments.of(HttpMethod.GET, "/api/restricciones/autores/u-1/vigente"));
     }
 
     @ParameterizedTest(name = "{0} {1}: {3} recibe 403")
