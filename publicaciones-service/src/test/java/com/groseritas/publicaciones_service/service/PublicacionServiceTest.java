@@ -1,0 +1,86 @@
+package com.groseritas.publicaciones_service.service;
+
+import com.groseritas.publicaciones_service.aplicacion.VerificadorRestriccion;
+import com.groseritas.publicaciones_service.dominio.publicacion.Categoria;
+import com.groseritas.publicaciones_service.dominio.publicacion.CategoriaInexistenteException;
+import com.groseritas.publicaciones_service.dominio.publicacion.EstadoPublicacion;
+import com.groseritas.publicaciones_service.dominio.publicacion.Publicacion;
+import com.groseritas.publicaciones_service.dominio.restriccion.AutorRestringidoException;
+import com.groseritas.publicaciones_service.dto.CrearPublicacionRequest;
+import com.groseritas.publicaciones_service.dto.PublicacionResponse;
+import com.groseritas.publicaciones_service.repository.PublicacionRepository;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.Instant;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class PublicacionServiceTest {
+
+    @Mock
+    private PublicacionRepository publicacionRepository;
+
+    @Mock
+    private VerificadorRestriccion verificadorRestriccion;
+
+    @InjectMocks
+    private PublicacionService publicacionService;
+
+    @Test
+    void crearGuardaPublicacionConAutorDelToken() {
+        UUID autorId = UUID.randomUUID();
+        CrearPublicacionRequest request = new CrearPublicacionRequest(
+                "Vendo calculadora",
+                "Casio fx-991 en buen estado",
+                "compra_venta"
+        );
+
+        when(publicacionRepository.save(any(Publicacion.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        PublicacionResponse response = publicacionService.crear(request, autorId);
+
+        ArgumentCaptor<Publicacion> captor = ArgumentCaptor.forClass(Publicacion.class);
+        verify(publicacionRepository).save(captor.capture());
+
+        Publicacion guardada = captor.getValue();
+        assertEquals(autorId, guardada.getAutorId());
+        assertEquals(Categoria.COMPRA_VENTA, guardada.getCategoria());
+        assertEquals(EstadoPublicacion.VISIBLE, guardada.getEstado());
+        assertEquals("Vendo calculadora", response.titulo());
+        assertEquals(autorId, response.autorId());
+    }
+
+    @Test
+    void crearConCategoriaInexistenteNoGuardaYLanzaExcepcion() {
+        UUID autorId = UUID.randomUUID();
+        CrearPublicacionRequest request = new CrearPublicacionRequest(
+                "Título válido",
+                "Cuerpo válido",
+                "NO_EXISTE"
+        );
+
+        assertThrows(CategoriaInexistenteException.class, () -> publicacionService.crear(request, autorId));
+        verify(publicacionRepository, never()).save(any());
+        // La categoría se valida antes de consultar a moderacion-service.
+        verifyNoInteractions(verificadorRestriccion);
+    }
+
+    @Test
+    void crearDeAutorRestringidoNoGuarda() {
+        CrearPublicacionRequest request = new CrearPublicacionRequest("Título", "Cuerpo", "GENERAL");
+        doThrow(new AutorRestringidoException("Spam", Instant.now().plusSeconds(3600)))
+                .when(verificadorRestriccion).exigirQuePuedaPublicar();
+
+        assertThrows(AutorRestringidoException.class, () -> publicacionService.crear(request, UUID.randomUUID()));
+        verify(publicacionRepository, never()).save(any());
+    }
+}

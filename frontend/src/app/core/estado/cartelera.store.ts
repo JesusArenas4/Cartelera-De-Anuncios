@@ -1,14 +1,13 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { ErrorApi, ProblemDetail } from '../api/problema-api';
-import { FiltroCartelera, PublicacionResumen, PublicacionesApi } from '../api/publicaciones.api';
+import {
+  FiltroCartelera,
+  PublicacionCreada,
+  PublicacionResumen,
+  PublicacionesApi,
+} from '../api/publicaciones.api';
 
-/**
- * Estado de la cartelera compartido entre componentes, con señales (sin NgRx).
- *
- * Solo guarda lo que respondió el backend: qué se muestra y qué no lo decide
- * publicaciones-service, nunca la interfaz.
- */
 @Injectable({ providedIn: 'root' })
 export class CarteleraStore {
   private readonly api = inject(PublicacionesApi);
@@ -30,7 +29,6 @@ export class CarteleraStore {
     () => !this._cargando() && this._error() === null && this.total() === 0,
   );
 
-  /** Reemplaza el filtro y vuelve a cargar desde el principio. */
   filtrar(filtro: FiltroCartelera): void {
     const categoria = filtro.categoria?.trim();
     const autorId = filtro.autorId?.trim();
@@ -42,7 +40,6 @@ export class CarteleraStore {
   }
 
   cargar(): void {
-    // Una respuesta atrasada del filtro anterior no debe pisar la del nuevo.
     this.peticion?.unsubscribe();
     this._cargando.set(true);
     this._error.set(null);
@@ -58,5 +55,16 @@ export class CarteleraStore {
         this._cargando.set(false);
       },
     });
+  }
+
+  agregar(creada: PublicacionCreada): void {
+    const resumen: PublicacionResumen = {
+      id: String(creada.id),
+      titulo: creada.titulo,
+      autorId: creada.autorId,
+      publicadaEn: creada.fechaCreacion,
+    };
+    this._publicaciones.update((actuales) => [resumen, ...actuales]);
+    this._error.set(null);
   }
 }
