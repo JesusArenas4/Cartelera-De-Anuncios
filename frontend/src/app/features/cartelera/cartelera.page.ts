@@ -1,12 +1,13 @@
+import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { CarteleraStore } from '../../core/estado/cartelera.store';
 import { FiltrosCartelera } from './filtros-cartelera';
 import { FormularioPublicacion } from './formulario-publicacion';
 
-/** Página de la cartelera. Solo refleja el estado; el listado completo llega con su historia. */
+/** Página de la cartelera: la lista por páginas, con "cargar más" (HU-04). Solo refleja el estado. */
 @Component({
   selector: 'app-cartelera-page',
-  imports: [FiltrosCartelera, FormularioPublicacion],
+  imports: [DatePipe, FiltrosCartelera, FormularioPublicacion],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1>Cartelera</h1>
@@ -14,8 +15,8 @@ import { FormularioPublicacion } from './formulario-publicacion';
     <app-filtros-cartelera />
     @if (store.cargando()) {
       <p>Cargando…</p>
-    } @else if (store.error(); as error) {
-      <p role="alert">{{ error.title }}</p>
+    } @else if (store.total() === 0 && store.error(); as error) {
+      <p role="alert">{{ error.detail ?? error.title }}</p>
     } @else if (store.vacia()) {
       <p>No hay publicaciones.</p>
     } @else {
@@ -23,9 +24,18 @@ import { FormularioPublicacion } from './formulario-publicacion';
         @for (pub of store.publicaciones(); track pub.id) {
           <li>
             <strong>{{ pub.titulo }}</strong>
+            <small> · {{ pub.categoria }} · {{ pub.fechaCreacion | date: 'short' }}</small>
           </li>
         }
       </ul>
+      @if (store.error(); as error) {
+        <p role="alert">{{ error.detail ?? error.title }}</p>
+      }
+      @if (store.hayMas()) {
+        <button type="button" (click)="store.cargarMas()" [disabled]="store.cargandoMas()">
+          {{ store.cargandoMas() ? 'Cargando…' : 'Cargar más' }}
+        </button>
+      }
     }
   `,
 })
