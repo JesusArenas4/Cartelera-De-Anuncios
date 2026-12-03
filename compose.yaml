@@ -61,6 +61,9 @@ services:
       SPRING_DATASOURCE_PASSWORD: postgres
       SPRING_RABBITMQ_HOST: rabbitmq
       SPRING_AMQP_DESERIALIZATION_TRUST_ALL: "true"
+      # Las claves se descargan por la red interna; el emisor esperado sigue siendo
+      # http://localhost:8180/realms/cartelera, que es el que firma los tokens del navegador.
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/cartelera/protocol/openid-connect/certs
     depends_on:
       moderacion-db:
         condition: service_healthy
@@ -80,6 +83,9 @@ services:
       SPRING_DATASOURCE_PASSWORD: postgres
       SPRING_RABBITMQ_HOST: rabbitmq
       MODERACION_SERVICE_URL: http://moderacion-service:8081
+      # Las claves se descargan por la red interna; el emisor esperado sigue siendo
+      # http://localhost:8180/realms/cartelera, que es el que firma los tokens del navegador.
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/cartelera/protocol/openid-connect/certs
     depends_on:
       publicaciones-db:
         condition: service_healthy
