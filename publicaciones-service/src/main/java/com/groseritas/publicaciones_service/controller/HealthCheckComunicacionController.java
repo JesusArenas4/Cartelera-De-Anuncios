@@ -1,7 +1,7 @@
 package com.groseritas.publicaciones_service.controller;
 
 import com.groseritas.publicaciones_service.client.ModeracionClient;
-import com.groseritas.publicaciones_service.dto.RestriccionResponse;
+import com.groseritas.publicaciones_service.client.RestriccionVigente;
 import com.groseritas.publicaciones_service.event.PublicacionReportadaEvent;
 import com.groseritas.publicaciones_service.messaging.PublicacionEventPublisher;
 import org.springframework.http.ResponseEntity;
@@ -24,8 +24,8 @@ public class HealthCheckComunicacionController {
     }
 
     @GetMapping("/autor/{autorId}")
-    public ResponseEntity<RestriccionResponse> probarLlamada(@PathVariable String autorId) {
-        return ResponseEntity.ok(moderacionClient.consultarRestriccion(autorId));
+    public ResponseEntity<RestriccionVigente> probarLlamada(@PathVariable String autorId) {
+        return ResponseEntity.ok(moderacionClient.restriccionVigente(autorId));
     }
 
     @PostMapping("/reportar")
