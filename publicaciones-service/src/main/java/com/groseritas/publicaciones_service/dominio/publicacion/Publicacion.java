@@ -2,6 +2,7 @@ package com.groseritas.publicaciones_service.dominio.publicacion;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 @Entity
@@ -55,7 +56,9 @@ public class Publicacion {
         this.categoria = categoria;
         this.autorId = autorId;
         this.estado = EstadoPublicacion.VISIBLE;
-        this.fechaCreacion = LocalDateTime.now();
+        // PostgreSQL guarda microsegundos: con más precisión, la fecha que viaja en el cursor de la
+        // cartelera (HU-04) no sería igual a la guardada y se podrían repetir publicaciones.
+        this.fechaCreacion = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);
     }
 
     public static Publicacion crear(String titulo, String cuerpo, Categoria categoria, UUID autorId) {
