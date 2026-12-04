@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { CarteleraStore } from '../../core/estado/cartelera.store';
 import { FiltrosCartelera } from './filtros-cartelera';
 import { FormularioPublicacion } from './formulario-publicacion';
@@ -7,7 +8,7 @@ import { FormularioPublicacion } from './formulario-publicacion';
 /** Página de la cartelera: la lista por páginas, con "cargar más" (HU-04). Solo refleja el estado. */
 @Component({
   selector: 'app-cartelera-page',
-  imports: [DatePipe, FiltrosCartelera, FormularioPublicacion],
+  imports: [DatePipe, RouterLink, FiltrosCartelera, FormularioPublicacion],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1>Cartelera</h1>
@@ -23,7 +24,9 @@ import { FormularioPublicacion } from './formulario-publicacion';
       <ul aria-label="Publicaciones">
         @for (pub of store.publicaciones(); track pub.id) {
           <li>
-            <strong>{{ pub.titulo }}</strong>
+            <a [routerLink]="['/publicaciones', pub.id]"
+              ><strong>{{ pub.titulo }}</strong></a
+            >
             <small> · {{ pub.categoria }} · {{ pub.fechaCreacion | date: 'short' }}</small>
           </li>
         }
