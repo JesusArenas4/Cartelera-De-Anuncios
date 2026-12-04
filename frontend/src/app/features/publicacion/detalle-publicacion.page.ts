@@ -10,6 +10,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { ErrorApi, ProblemDetail } from '../../core/api/problema-api';
 import { Publicacion, PublicacionesApi } from '../../core/api/publicaciones.api';
+import { FormularioComentario } from './formulario-comentario';
 
 /**
  * Detalle de una publicación (HU-11). El id llega de la ruta /publicaciones/:id.
@@ -19,7 +20,7 @@ import { Publicacion, PublicacionesApi } from '../../core/api/publicaciones.api'
  */
 @Component({
   selector: 'app-detalle-publicacion-page',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, FormularioComentario],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <p><a routerLink="/cartelera">← Volver a la cartelera</a></p>
@@ -37,6 +38,10 @@ import { Publicacion, PublicacionesApi } from '../../core/api/publicaciones.api'
         </p>
         <p class="cuerpo">{{ pub.cuerpo }}</p>
       </article>
+      <section aria-labelledby="titulo-comentarios">
+        <h2 id="titulo-comentarios">Comentarios</h2>
+        <app-formulario-comentario [publicacionId]="pub.id" />
+      </section>
     }
   `,
   styles: `
