@@ -86,6 +86,11 @@ export class CarteleraStore {
     this._error.set(null);
   }
 
+  /** Saca de la lista una publicación que el servicio ya confirmó como borrada (HU-03). */
+  quitar(id: number): void {
+    this._publicaciones.update((actuales) => actuales.filter((pub) => pub.id !== id));
+  }
+
   private pedir(
     peticion: Observable<Pagina<PublicacionResumen>>,
     alLlegar: (pagina: Pagina<PublicacionResumen>) => void,
