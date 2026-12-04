@@ -404,12 +404,9 @@
     "enabled" : true,
     "totp" : false,
     "credentials" : [ {
-      "id" : "bde153e7-c623-4805-a022-8d0adfc4e0c5",
       "type" : "password",
-      "userLabel" : "My password",
-      "createdDate" : 1796075830760,
-      "secretData" : "{\"value\":\"CoIa6z5/r9zMyUG3v1LlruhyLuBJGB8cNyUtHNU4sjw=\",\"salt\":\"0ZkZ/vlkhJDclzu7AaVqFg==\",\"additionalParameters\":{}}",
-      "credentialData" : "{\"hashIterations\":5,\"algorithm\":\"argon2\",\"additionalParameters\":{\"hashLength\":[\"32\"],\"memory\":[\"7168\"],\"type\":[\"id\"],\"version\":[\"1.3\"],\"parallelism\":[\"1\"]}}"
+      "value" : "Autor1-dev",
+      "temporary" : false
     } ],
     "disableableCredentialTypes" : [ ],
     "requiredActions" : [ ],
@@ -427,12 +424,9 @@
     "enabled" : true,
     "totp" : false,
     "credentials" : [ {
-      "id" : "6a2e0920-aa90-40a7-82ef-04fac51c920a",
       "type" : "password",
-      "userLabel" : "My password",
-      "createdDate" : 1796075997210,
-      "secretData" : "{\"value\":\"sNLeDIGy+8BhSXpp7I94t3Wnk2FJnAT9iTeY6kgH0Jg=\",\"salt\":\"HvG6NqgV8aKCYXyhEe5yXw==\",\"additionalParameters\":{}}",
-      "credentialData" : "{\"hashIterations\":5,\"algorithm\":\"argon2\",\"additionalParameters\":{\"hashLength\":[\"32\"],\"memory\":[\"7168\"],\"type\":[\"id\"],\"version\":[\"1.3\"],\"parallelism\":[\"1\"]}}"
+      "value" : "Moderador1-dev",
+      "temporary" : false
     } ],
     "disableableCredentialTypes" : [ ],
     "requiredActions" : [ ],
@@ -590,7 +584,7 @@
     "enabled" : true,
     "alwaysDisplayInConsole" : false,
     "clientAuthenticatorType" : "client-secret",
-    "redirectUris" : [ "http://localhost:8080/*" ],
+    "redirectUris" : [ "http://localhost:8080/*", "http://localhost:4200/*" ],
     "webOrigins" : [ "+" ],
     "notBefore" : 0,
     "bearerOnly" : false,
@@ -607,7 +601,9 @@
       "oidc.ciba.grant.enabled" : "false",
       "backchannel.logout.session.required" : "true",
       "oauth2.device.authorization.grant.enabled" : "false",
-      "backchannel.logout.revoke.offline.tokens" : "false"
+      "backchannel.logout.revoke.offline.tokens" : "false",
+      "pkce.code.challenge.method" : "S256",
+      "post.logout.redirect.uris" : "http://localhost:4200/*"
     },
     "authenticationFlowBindingOverrides" : { },
     "fullScopeAllowed" : true,
