@@ -1,11 +1,33 @@
-<header>
-  <nav aria-label="Principal">
-    <a routerLink="/cartelera" routerLinkActive="activo">Cartelera</a>
-    <a routerLink="/moderacion" routerLinkActive="activo">Moderación</a>
-    <app-contador-publicaciones />
-  </nav>
-</header>
+@if (auth.errorDeConexion()) {
+  <main>
+    <p role="alert">
+      No fue posible conectar con el servicio de inicio de sesión. Revisa que Keycloak esté
+      encendido y recarga la página.
+    </p>
+  </main>
+} @else if (auth.usuario(); as usuario) {
+  <header>
+    <nav aria-label="Principal">
+      <a routerLink="/cartelera" routerLinkActive="activo">Cartelera</a>
+      @if (auth.esModerador()) {
+        <a routerLink="/moderacion" routerLinkActive="activo">Moderación</a>
+      }
+      <app-contador-publicaciones />
+      <span class="sesion">
+        <span>{{ usuario.nombre }}</span>
+        <button type="button" (click)="auth.cerrarSesion()">Cerrar sesión</button>
+      </span>
+    </nav>
+  </header>
 
-<main>
-  <router-outlet />
-</main>
+  @if (auth.sesionRechazada()) {
+    <p role="alert">
+      El servidor no aceptó tu sesión.
+      <button type="button" (click)="auth.sesionExpirada()">Iniciar sesión de nuevo</button>
+    </p>
+  }
+
+  <main>
+    <router-outlet />
+  </main>
+}
