@@ -44,6 +44,11 @@ describe('DetallePublicacionPage', () => {
     });
     await fixture.whenStable();
 
+    backend
+      .expectOne('/api/publicaciones/7/comentarios')
+      .flush({ elementos: [], siguienteCursor: null });
+    await fixture.whenStable();
+
     expect(host.querySelector('h1')?.textContent).toBe('Clases de guitarra');
     expect(host.querySelector('.cuerpo')?.textContent).toContain('Martes y jueves');
     expect(host.textContent).toContain('SERVICIOS');
@@ -97,5 +102,44 @@ describe('DetallePublicacionPage', () => {
       estado: 'VISIBLE',
       fechaCreacion: '2026-12-01T08:30:00',
     });
+    await fixture.whenStable();
+    backend
+      .expectOne('/api/publicaciones/8/comentarios')
+      .flush({ elementos: [], siguienteCursor: null });
+  });
+
+  it('un comentario nuevo aparece en la lista sin recargar', async () => {
+    const { fixture, host } = crear('7');
+    backend.expectOne('/api/publicaciones/7').flush({
+      id: 7,
+      titulo: 'Clases de guitarra',
+      cuerpo: 'x',
+      categoria: 'SERVICIOS',
+      autorId: 'a-1',
+      estado: 'VISIBLE',
+      fechaCreacion: '2026-12-01T08:30:00',
+    });
+    await fixture.whenStable();
+    backend
+      .expectOne('/api/publicaciones/7/comentarios')
+      .flush({ elementos: [], siguienteCursor: null });
+    await fixture.whenStable();
+
+    const area = host.querySelector<HTMLTextAreaElement>('#comentario-texto')!;
+    area.value = '¿Sigue disponible?';
+    area.dispatchEvent(new Event('input'));
+    host.querySelector('app-formulario-comentario form')!.dispatchEvent(new Event('submit'));
+    backend.expectOne((r) => r.method === 'POST').flush({
+      id: 1,
+      publicacionId: 7,
+      autorId: 'a-1',
+      texto: '¿Sigue disponible?',
+      fechaCreacion: '2026-12-03T10:00:00',
+    });
+    await fixture.whenStable();
+
+    expect(host.querySelector('[aria-label="Comentarios"]')?.textContent).toContain(
+      '¿Sigue disponible?',
+    );
   });
 });

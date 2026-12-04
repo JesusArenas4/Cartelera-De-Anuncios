@@ -154,12 +154,12 @@ describe('CarteleraStore', () => {
     backend
       .expectOne((r) => r.params.get('cursor') === 'c-1')
       .flush(
-        { title: 'Bad Request', status: 400, detail: 'El cursor de la cartelera no es válido' },
+        { title: 'Bad Request', status: 400, detail: 'El cursor de paginación no es válido' },
         { status: 400, statusText: 'Bad Request' },
       );
 
     expect(store.total()).toBe(1);
-    expect(store.error()?.detail).toBe('El cursor de la cartelera no es válido');
+    expect(store.error()?.detail).toBe('El cursor de paginación no es válido');
     expect(store.hayMas()).toBe(true);
   });
 });

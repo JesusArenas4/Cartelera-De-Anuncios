@@ -103,6 +103,13 @@ export class PublicacionesApi {
     return this.http.get<Publicacion>(`${this.base}/${encodeURIComponent(id)}`);
   }
 
+  /** Una página de comentarios, del más viejo al más nuevo; sin cursor, la primera (HU-13). */
+  comentarios(publicacionId: number, cursor: string | null = null): Observable<Pagina<Comentario>> {
+    let params = new HttpParams();
+    if (cursor) params = params.set('cursor', cursor);
+    return this.http.get<Pagina<Comentario>>(`${this.base}/${publicacionId}/comentarios`, { params });
+  }
+
   /** Comenta una publicación visible; el autor lo pone el servicio a partir del token (HU-12). */
   comentar(publicacionId: number, texto: string): Observable<Comentario> {
     return this.http.post<Comentario>(`${this.base}/${publicacionId}/comentarios`, { texto });
