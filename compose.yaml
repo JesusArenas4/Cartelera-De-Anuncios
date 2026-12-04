@@ -86,6 +86,9 @@ services:
       # Las claves se descargan por la red interna; el emisor esperado sigue siendo
       # http://localhost:8180/realms/cartelera, que es el que firma los tokens del navegador.
       KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/cartelera/protocol/openid-connect/certs
+      # "siembra" carga 5.000 publicaciones y 20.000 comentarios de prueba (CACM-22).
+      # Para levantar sin ellos: PUBLICACIONES_PERFILES=dev docker compose up
+      SPRING_PROFILES_ACTIVE: ${PUBLICACIONES_PERFILES:-dev,siembra}
     depends_on:
       publicaciones-db:
         condition: service_healthy
