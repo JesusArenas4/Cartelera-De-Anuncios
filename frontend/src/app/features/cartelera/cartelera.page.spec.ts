@@ -3,22 +3,30 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { problemDetailInterceptor } from '../../core/api/problem-detail.interceptor';
+import { AuthStore } from '../../core/auth/auth.store';
+import { KeycloakDePrueba, proveerKeycloak } from '../../core/auth/sesion-de-prueba';
 import { CarteleraPage } from './cartelera.page';
 
 describe('CarteleraPage', () => {
   let backend: HttpTestingController;
 
-  beforeEach(() => {
+  /** Arma el módulo con una sesión del rol dado (HU-08): por defecto, un autor. */
+  async function configurar(roles: string[]): Promise<void> {
+    TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [CarteleraPage],
       providers: [
+        proveerKeycloak(new KeycloakDePrueba({ sub: 'a-1', roles })),
         provideRouter([]),
         provideHttpClient(withInterceptors([problemDetailInterceptor])),
         provideHttpClientTesting(),
       ],
     });
+    await TestBed.inject(AuthStore).iniciar();
     backend = TestBed.inject(HttpTestingController);
-  });
+  }
+
+  beforeEach(() => configurar(['autor']));
 
   afterEach(() => backend.verify());
 
@@ -74,5 +82,26 @@ describe('CarteleraPage', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')?.textContent).toContain(
       'Intente más tarde',
     );
+  });
+
+  it('el autor ve el formulario para publicar', async () => {
+    const fixture = TestBed.createComponent(CarteleraPage);
+    fixture.detectChanges();
+    backend.expectOne('/api/publicaciones').flush({ elementos: [], siguienteCursor: null });
+    await fixture.whenStable();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-formulario-publicacion')).not.toBeNull();
+  });
+
+  it('el moderador ve la cartelera sin el formulario para publicar', async () => {
+    await configurar(['moderador']);
+    const fixture = TestBed.createComponent(CarteleraPage);
+    fixture.detectChanges();
+    backend.expectOne('/api/publicaciones').flush({ elementos: [anuncio(1)], siguienteCursor: null });
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelectorAll('li').length).toBe(1);
+    expect(host.querySelector('app-formulario-publicacion')).toBeNull();
   });
 });
