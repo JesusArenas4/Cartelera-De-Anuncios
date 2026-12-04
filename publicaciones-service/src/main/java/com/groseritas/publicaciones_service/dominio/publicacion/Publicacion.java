@@ -65,6 +65,14 @@ public class Publicacion {
         return new Publicacion(titulo, cuerpo, categoria, autorId);
     }
 
+    /**
+     * ¿La escribió este usuario? Compara con el {@code sub} del token, nunca con un id que venga
+     * en la petición (RQ-01).
+     */
+    public boolean esDe(String sub) {
+        return sub != null && autorId.toString().equalsIgnoreCase(sub.strip());
+    }
+
     public Long getId() {
         return id;
     }
