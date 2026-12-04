@@ -130,4 +130,9 @@ export class PublicacionesApi {
       { motivo },
     );
   }
+
+  /** El autor borra su publicación: 204, o 403 si no es suya y 404 si ya no existe (HU-03). */
+  eliminar(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/${id}`);
+  }
 }
