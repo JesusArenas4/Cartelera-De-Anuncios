@@ -9,6 +9,6 @@ import com.groseritas.publicaciones_service.dominio.error.ErrorDominio;
 public class CursorInvalidoException extends ErrorDominio {
 
     public CursorInvalidoException() {
-        super(Tipo.DATO_INVALIDO, "El cursor de la cartelera no es válido");
+        super(Tipo.DATO_INVALIDO, "El cursor de paginación no es válido");
     }
 }

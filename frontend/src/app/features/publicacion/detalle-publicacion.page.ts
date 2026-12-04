@@ -11,6 +11,7 @@ import { RouterLink } from '@angular/router';
 import { ErrorApi, ProblemDetail } from '../../core/api/problema-api';
 import { Publicacion, PublicacionesApi } from '../../core/api/publicaciones.api';
 import { FormularioComentario } from './formulario-comentario';
+import { ListaComentarios } from './lista-comentarios';
 
 /**
  * Detalle de una publicación (HU-11). El id llega de la ruta /publicaciones/:id.
@@ -20,7 +21,7 @@ import { FormularioComentario } from './formulario-comentario';
  */
 @Component({
   selector: 'app-detalle-publicacion-page',
-  imports: [DatePipe, RouterLink, FormularioComentario],
+  imports: [DatePipe, RouterLink, FormularioComentario, ListaComentarios],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <p><a routerLink="/cartelera">← Volver a la cartelera</a></p>
@@ -40,7 +41,8 @@ import { FormularioComentario } from './formulario-comentario';
       </article>
       <section aria-labelledby="titulo-comentarios">
         <h2 id="titulo-comentarios">Comentarios</h2>
-        <app-formulario-comentario [publicacionId]="pub.id" />
+        <app-lista-comentarios #lista [publicacionId]="pub.id" />
+        <app-formulario-comentario [publicacionId]="pub.id" (comentado)="lista.agregar($event)" />
       </section>
     }
   `,

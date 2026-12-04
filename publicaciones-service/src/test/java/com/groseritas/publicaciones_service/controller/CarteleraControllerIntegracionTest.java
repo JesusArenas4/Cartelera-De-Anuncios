@@ -91,7 +91,7 @@ class CarteleraControllerIntegracionTest {
         mvc.perform(get("/api/publicaciones").param("cursor", "no-lo-emitio-el-servicio").with(autor()))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.detail").value("El cursor de la cartelera no es válido"));
+                .andExpect(jsonPath("$.detail").value("El cursor de paginación no es válido"));
     }
 
     @Test
