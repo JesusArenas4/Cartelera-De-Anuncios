@@ -9,6 +9,14 @@ export const routes: Routes = [
     loadComponent: () => import('./features/cartelera/cartelera.page').then((m) => m.CarteleraPage),
   },
   {
+    path: 'publicaciones/:id',
+    title: 'Publicación',
+    loadComponent: () =>
+      import('./features/publicacion/detalle-publicacion.page').then(
+        (m) => m.DetallePublicacionPage,
+      ),
+  },
+  {
     path: 'moderacion',
     title: 'Moderación',
     loadComponent: () =>

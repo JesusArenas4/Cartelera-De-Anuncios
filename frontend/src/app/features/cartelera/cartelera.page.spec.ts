@@ -1,6 +1,7 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { problemDetailInterceptor } from '../../core/api/problem-detail.interceptor';
 import { CarteleraPage } from './cartelera.page';
 
@@ -11,6 +12,7 @@ describe('CarteleraPage', () => {
     TestBed.configureTestingModule({
       imports: [CarteleraPage],
       providers: [
+        provideRouter([]),
         provideHttpClient(withInterceptors([problemDetailInterceptor])),
         provideHttpClientTesting(),
       ],

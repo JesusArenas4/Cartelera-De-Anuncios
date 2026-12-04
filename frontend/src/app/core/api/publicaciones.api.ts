@@ -49,8 +49,9 @@ export interface EditarPublicacionRequest {
   readonly categoria: CategoriaPublicacion;
 }
 
-export interface PublicacionCreada {
-  readonly id: number | string;
+/** Una publicación completa, como la devuelven el detalle (HU-11) y la creación (HU-01). */
+export interface Publicacion {
+  readonly id: number;
   readonly titulo: string;
   readonly cuerpo: string;
   readonly categoria: string;
@@ -58,6 +59,8 @@ export interface PublicacionCreada {
   readonly estado: string;
   readonly fechaCreacion: string;
 }
+
+export type PublicacionCreada = Publicacion;
 
 /** Confirmación de POST /api/publicaciones/{id}/reportes. No trae quién reportó (RQ-01). */
 export interface ReporteEnviado {
@@ -81,6 +84,11 @@ export class PublicacionesApi {
     if (filtro.autorId) params = params.set('autorId', filtro.autorId);
     if (cursor) params = params.set('cursor', cursor);
     return this.http.get<Pagina<PublicacionResumen>>(this.base, { params });
+  }
+
+  /** Detalle de una publicación visible; una oculta o inexistente responde 404 (HU-11). */
+  detalle(id: number | string): Observable<Publicacion> {
+    return this.http.get<Publicacion>(`${this.base}/${encodeURIComponent(id)}`);
   }
 
   crear(solicitud: CrearPublicacionRequest): Observable<PublicacionCreada> {

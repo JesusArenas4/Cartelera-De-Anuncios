@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { PublicacionResumen } from '../../core/api/publicaciones.api';
 import { CarteleraStore } from '../../core/estado/cartelera.store';
 import { BotonReportar } from './boton-reportar';
@@ -13,6 +14,7 @@ import { FormularioPublicacion } from './formulario-publicacion';
   imports: [
     BotonReportar,
     DatePipe,
+    RouterLink,
     FiltrosCartelera,
     FormularioPublicacion,
     FormularioEdicionPublicacion,
@@ -32,7 +34,9 @@ import { FormularioPublicacion } from './formulario-publicacion';
       <ul aria-label="Publicaciones">
         @for (pub of store.publicaciones(); track pub.id) {
           <li>
-            <strong>{{ pub.titulo }}</strong>
+            <a [routerLink]="['/publicaciones', pub.id]"
+              ><strong>{{ pub.titulo }}</strong></a
+            >
             <button type="button" (click)="iniciarEdicion(pub)">Editar</button>
             <app-boton-reportar [publicacionId]="pub.id" />
             @if (enEdicionId() === pub.id) {
