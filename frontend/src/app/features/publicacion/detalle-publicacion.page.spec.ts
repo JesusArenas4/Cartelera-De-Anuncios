@@ -3,22 +3,30 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { problemDetailInterceptor } from '../../core/api/problem-detail.interceptor';
+import { AuthStore } from '../../core/auth/auth.store';
+import { KeycloakDePrueba, proveerKeycloak } from '../../core/auth/sesion-de-prueba';
 import { DetallePublicacionPage } from './detalle-publicacion.page';
 
 describe('DetallePublicacionPage', () => {
   let backend: HttpTestingController;
 
-  beforeEach(() => {
+  /** Arma el módulo con una sesión del rol dado (HU-08): por defecto, un autor. */
+  async function configurar(roles: string[]): Promise<void> {
+    TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [DetallePublicacionPage],
       providers: [
+        proveerKeycloak(new KeycloakDePrueba({ sub: 'a-1', roles })),
         provideRouter([]),
         provideHttpClient(withInterceptors([problemDetailInterceptor])),
         provideHttpClientTesting(),
       ],
     });
+    await TestBed.inject(AuthStore).iniciar();
     backend = TestBed.inject(HttpTestingController);
-  });
+  }
+
+  beforeEach(() => configurar(['autor']));
 
   afterEach(() => backend.verify());
 
@@ -141,5 +149,28 @@ describe('DetallePublicacionPage', () => {
     expect(host.querySelector('[aria-label="Comentarios"]')?.textContent).toContain(
       '¿Sigue disponible?',
     );
+  });
+
+  it('el moderador lee la publicación y sus comentarios, pero no ve el formulario para comentar', async () => {
+    await configurar(['moderador']);
+    const { fixture, host } = crear('7');
+    backend.expectOne('/api/publicaciones/7').flush({
+      id: 7,
+      titulo: 'Clases de guitarra',
+      cuerpo: 'x',
+      categoria: 'SERVICIOS',
+      autorId: 'a-1',
+      estado: 'VISIBLE',
+      fechaCreacion: '2026-12-01T08:30:00',
+    });
+    await fixture.whenStable();
+    backend
+      .expectOne('/api/publicaciones/7/comentarios')
+      .flush({ elementos: [], siguienteCursor: null });
+    await fixture.whenStable();
+
+    expect(host.querySelector('h1')?.textContent).toContain('Clases de guitarra');
+    expect(host.querySelector('app-lista-comentarios')).not.toBeNull();
+    expect(host.querySelector('app-formulario-comentario')).toBeNull();
   });
 });
