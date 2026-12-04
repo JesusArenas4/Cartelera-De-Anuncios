@@ -6,12 +6,13 @@ import java.time.format.DateTimeParseException;
 import java.util.Base64;
 
 /**
- * Posición en la cartelera: la fecha y el id de la última publicación entregada (HU-04).
+ * Posición en una lista paginada por cursor: la fecha y el id del último elemento entregado.
  *
- * La página siguiente empieza en lo que es estrictamente anterior a (fecha, id), con el mismo
- * orden (fecha desc, id desc). El id desempata publicaciones con la misma fecha, así que ninguna
- * se repite ni se salta entre páginas. No hay OFFSET: pedir la página 100 cuesta lo mismo que
- * pedir la 1 (RQ-03).
+ * En la cartelera (HU-04) la página siguiente empieza en lo estrictamente anterior a (fecha, id),
+ * con orden (fecha desc, id desc); en los comentarios (HU-13), en lo estrictamente posterior, con
+ * orden (fecha, id). El id desempata elementos con la misma fecha, así que ninguno se repite ni
+ * se salta entre páginas. No hay OFFSET: pedir la página 100 cuesta lo mismo que pedir la 1
+ * (RQ-03).
  *
  * Para el cliente es un texto opaco (base64url de "fecha|id"): no debe construirlo ni leerlo,
  * solo devolverlo tal como le llegó.
