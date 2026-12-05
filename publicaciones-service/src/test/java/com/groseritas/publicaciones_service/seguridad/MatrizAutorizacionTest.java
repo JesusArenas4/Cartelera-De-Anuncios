@@ -23,21 +23,13 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/**
- * Matriz de autorización de publicaciones-service (RQ-01).
- *
- * Cada fila se prueba dos veces: con el rol que no le corresponde (espera 403 con ProblemDetail) y
- * con el que sí (la seguridad la deja pasar; lo que responda después es asunto del endpoint).
- *
- * Varias filas apuntan a endpoints que todavía no existen (HU-01, HU-02, ...): la cadena de filtros
- * decide antes de buscar el controlador, así que la regla ya queda probada y la prueba sigue valiendo
- * cuando el endpoint llegue.
- */
 @SpringBootTest
 @AutoConfigureMockMvc
+@ActiveProfiles("test")
 @Import(TokensDePrueba.Decodificador.class)
 class MatrizAutorizacionTest {
 
@@ -156,8 +148,6 @@ class MatrizAutorizacionTest {
             estado = mvc.perform(conToken(metodo, ruta, TokensDePrueba.de("u-1", rol)))
                     .andReturn().getResponse().getStatus();
         } catch (ServletException errorDelControlador) {
-            // El controlador se ejecutó y falló por su cuenta (p. ej. el de prueba de CACM-1 no
-            // encuentra RabbitMQ ni moderacion-service): la seguridad ya lo había dejado pasar.
             return;
         }
         assertThat(estado)
