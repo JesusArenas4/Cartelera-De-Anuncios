@@ -8,6 +8,8 @@ import com.groseritas.publicaciones_service.dominio.publicacion.PublicacionNoEnc
 import com.groseritas.publicaciones_service.dto.CrearPublicacionRequest;
 import com.groseritas.publicaciones_service.dto.EditarPublicacionRequest;
 import com.groseritas.publicaciones_service.dto.PublicacionResponse;
+import com.groseritas.publicaciones_service.event.PublicacionCreadaEvent;
+import com.groseritas.publicaciones_service.messaging.PublicacionEventPublisher;
 import com.groseritas.publicaciones_service.repository.PublicacionRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,11 +21,13 @@ public class PublicacionService {
 
     private final PublicacionRepository publicacionRepository;
     private final VerificadorRestriccion verificadorRestriccion;
+    private final PublicacionEventPublisher eventos;
 
     public PublicacionService(PublicacionRepository publicacionRepository,
-            VerificadorRestriccion verificadorRestriccion) {
+            VerificadorRestriccion verificadorRestriccion, PublicacionEventPublisher eventos) {
         this.publicacionRepository = publicacionRepository;
         this.verificadorRestriccion = verificadorRestriccion;
+        this.eventos = eventos;
     }
 
     @Transactional
@@ -37,6 +41,13 @@ public class PublicacionService {
                 autorId
         );
         Publicacion guardada = publicacionRepository.save(publicacion);
+        // Moderación la evalúa después (HU-14); la publicación queda visible sin esperar.
+        eventos.publicarPublicacionCreada(new PublicacionCreadaEvent(
+                guardada.getId(),
+                guardada.getAutorId().toString(),
+                guardada.getTitulo(),
+                guardada.getCuerpo(),
+                String.valueOf(guardada.getFechaCreacion())));
         return PublicacionResponse.desde(guardada);
     }
 
