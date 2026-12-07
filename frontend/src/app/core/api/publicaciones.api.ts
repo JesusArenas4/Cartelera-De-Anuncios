@@ -55,6 +55,18 @@ export interface Publicacion {
 
 export type PublicacionCreada = Publicacion;
 
+/** Un comentario de una publicación (HU-12, HU-13). Un solo nivel. */
+export interface Comentario {
+  readonly id: number;
+  readonly publicacionId: number;
+  readonly autorId: string;
+  readonly texto: string;
+  readonly fechaCreacion: string;
+}
+
+/** Largo máximo de un comentario; el servicio rechaza uno más largo con 400. */
+export const LARGO_MAXIMO_COMENTARIO = 1000;
+
 /** Cliente de publicaciones-service (puerto 8080 vía proxy o nginx). */
 @Injectable({ providedIn: 'root' })
 export class PublicacionesApi {
@@ -76,6 +88,11 @@ export class PublicacionesApi {
   /** Detalle de una publicación visible; una oculta o inexistente responde 404 (HU-11). */
   detalle(id: number | string): Observable<Publicacion> {
     return this.http.get<Publicacion>(`${this.base}/${encodeURIComponent(id)}`);
+  }
+
+  /** Comenta una publicación visible; el autor lo pone el servicio a partir del token (HU-12). */
+  comentar(publicacionId: number, texto: string): Observable<Comentario> {
+    return this.http.post<Comentario>(`${this.base}/${publicacionId}/comentarios`, { texto });
   }
 
   crear(solicitud: CrearPublicacionRequest): Observable<PublicacionCreada> {
