@@ -1,7 +1,6 @@
+import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { PublicacionResumen } from '../../core/api/publicaciones.api';
-import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { CarteleraStore } from '../../core/estado/cartelera.store';
 import { FiltrosCartelera } from './filtros-cartelera';
 import { FormularioEdicionPublicacion } from './formulario-edicion-publicacion';
@@ -10,8 +9,7 @@ import { FormularioPublicacion } from './formulario-publicacion';
 /** Página de la cartelera: la lista por páginas, con "cargar más" (HU-04). Solo refleja el estado. */
 @Component({
   selector: 'app-cartelera-page',
-  imports: [FiltrosCartelera, FormularioPublicacion, FormularioEdicionPublicacion],
-  imports: [DatePipe, FiltrosCartelera, FormularioPublicacion],
+  imports: [DataPipe,FiltrosCartelera, FormularioPublicacion, FormularioEdicionPublicacion],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1>Cartelera</h1>
@@ -53,7 +51,7 @@ import { FormularioPublicacion } from './formulario-publicacion';
 })
 export class CarteleraPage implements OnInit {
   protected readonly store = inject(CarteleraStore);
-  protected readonly enEdicionId = signal<string | null>(null);
+  protected readonly enEdicionId = signal<number | null>(null);
 
   ngOnInit(): void {
     this.store.cargar();
