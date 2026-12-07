@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.groseritas.moderacion_service.dominio.caso.Caso;
 import com.groseritas.moderacion_service.dominio.caso.EstadoCaso;
 import com.groseritas.moderacion_service.dominio.caso.Evidencia;
 import com.groseritas.moderacion_service.dominio.caso.Reporte;
@@ -121,6 +122,11 @@ public class CasoEntidad {
         }
         reportes.add(ReporteEmbebido.desde(reporte));
         return true;
+    }
+
+    /** El caso con sus reportes y evidencias, como lo lee la cola (HU-15). */
+    public Caso aDominio() {
+        return new Caso(id, publicacionId, autorId, texto, estado, creadoEn, getEvidencias(), getReportes());
     }
 
     public Long getId() {
