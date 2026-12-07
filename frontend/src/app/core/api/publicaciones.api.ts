@@ -49,8 +49,9 @@ export interface EditarPublicacionRequest {
   readonly categoria: CategoriaPublicacion;
 }
 
-export interface PublicacionCreada {
-  readonly id: number | string;
+/** Una publicación completa, como la devuelven el detalle (HU-11) y la creación (HU-01). */
+export interface Publicacion {
+  readonly id: number;
   readonly titulo: string;
   readonly cuerpo: string;
   readonly categoria: string;
@@ -59,11 +60,25 @@ export interface PublicacionCreada {
   readonly fechaCreacion: string;
 }
 
+export type PublicacionCreada = Publicacion;
+
 /** Confirmación de POST /api/publicaciones/{id}/reportes. No trae quién reportó (RQ-01). */
 export interface ReporteEnviado {
   readonly publicacionId: number;
   readonly estado: string;
 }
+
+/** Un comentario de una publicación (HU-12, HU-13). Un solo nivel. */
+export interface Comentario {
+  readonly id: number;
+  readonly publicacionId: number;
+  readonly autorId: string;
+  readonly texto: string;
+  readonly fechaCreacion: string;
+}
+
+/** Largo máximo de un comentario; el servicio rechaza uno más largo con 400. */
+export const LARGO_MAXIMO_COMENTARIO = 1000;
 
 /** Cliente de publicaciones-service (puerto 8080 vía proxy o nginx). */
 @Injectable({ providedIn: 'root' })
@@ -81,6 +96,23 @@ export class PublicacionesApi {
     if (filtro.autorId) params = params.set('autorId', filtro.autorId);
     if (cursor) params = params.set('cursor', cursor);
     return this.http.get<Pagina<PublicacionResumen>>(this.base, { params });
+  }
+
+  /** Detalle de una publicación visible; una oculta o inexistente responde 404 (HU-11). */
+  detalle(id: number | string): Observable<Publicacion> {
+    return this.http.get<Publicacion>(`${this.base}/${encodeURIComponent(id)}`);
+  }
+
+  /** Una página de comentarios, del más viejo al más nuevo; sin cursor, la primera (HU-13). */
+  comentarios(publicacionId: number, cursor: string | null = null): Observable<Pagina<Comentario>> {
+    let params = new HttpParams();
+    if (cursor) params = params.set('cursor', cursor);
+    return this.http.get<Pagina<Comentario>>(`${this.base}/${publicacionId}/comentarios`, { params });
+  }
+
+  /** Comenta una publicación visible; el autor lo pone el servicio a partir del token (HU-12). */
+  comentar(publicacionId: number, texto: string): Observable<Comentario> {
+    return this.http.post<Comentario>(`${this.base}/${publicacionId}/comentarios`, { texto });
   }
 
   crear(solicitud: CrearPublicacionRequest): Observable<PublicacionCreada> {

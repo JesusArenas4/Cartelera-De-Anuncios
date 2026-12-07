@@ -78,6 +78,6 @@ class CursorTest {
     @Test
     void elMensajeNoDiceQueParteFallo() {
         assertThatThrownBy(() -> Cursor.decodificar("eHh4"))
-                .hasMessage("El cursor de la cartelera no es válido");
+                .hasMessage("El cursor de paginación no es válido");
     }
 }
