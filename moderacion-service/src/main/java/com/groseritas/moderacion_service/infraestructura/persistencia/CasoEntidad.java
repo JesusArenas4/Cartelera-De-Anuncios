@@ -6,6 +6,7 @@ import java.util.List;
 
 import com.groseritas.moderacion_service.dominio.caso.EstadoCaso;
 import com.groseritas.moderacion_service.dominio.caso.Evidencia;
+import com.groseritas.moderacion_service.dominio.caso.Reporte;
 
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -21,6 +22,7 @@ import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.Version;
 
 /**
@@ -28,7 +30,11 @@ import jakarta.persistence.Version;
  *
  * Guarda una copia del texto evaluado (snapshot), así la cola y la evidencia no dependen de
  * publicaciones-service ni cambian si el autor edita después. HU-14 crea los casos que señalan
- * las reglas; HU-15 agrega los reportes y la cola, y HU-17 la resolución (por eso {@code version}).
+ * las reglas; HU-07 crea o actualiza el caso con los reportes de los autores (un caso pendiente por
+ * publicación); HU-15 agrega la cola, y HU-17 la resolución (por eso {@code version}).
+ *
+ * Un caso puede tener evidencias (lo señaló una regla), reportes (lo reportó un autor) o ambos.
+ * Los reportes guardan quién reportó solo para auditar: ninguna respuesta lo expone (RQ-01).
  */
 @Entity
 @Table(name = "caso", indexes = @Index(name = "ix_caso_estado_creado", columnList = "estado, creado_en"))
@@ -62,6 +68,13 @@ public class CasoEntidad {
     @OrderColumn(name = "orden")
     private List<EvidenciaEmbebida> evidencias = new ArrayList<>();
 
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "caso_reporte", joinColumns = @JoinColumn(name = "caso_id"),
+            uniqueConstraints = @UniqueConstraint(name = "uq_caso_reporte_reportante",
+                    columnNames = { "caso_id", "reportante_id" }))
+    @OrderColumn(name = "orden")
+    private List<ReporteEmbebido> reportes = new ArrayList<>();
+
     protected CasoEntidad() {
     }
 
@@ -79,6 +92,35 @@ public class CasoEntidad {
         caso.creadoEn = creadoEn;
         evidencias.stream().map(EvidenciaEmbebida::desde).forEach(caso.evidencias::add);
         return caso;
+    }
+
+    /** Caso pendiente que abre el primer reporte de un autor sobre una publicación (HU-07). */
+    public static CasoEntidad reportado(Long publicacionId, String autorId, String texto, Reporte primerReporte,
+            Instant creadoEn) {
+        if (primerReporte == null) {
+            throw new IllegalArgumentException("Un caso reportado necesita su primer reporte");
+        }
+        CasoEntidad caso = new CasoEntidad();
+        caso.publicacionId = publicacionId;
+        caso.autorId = autorId;
+        caso.texto = texto;
+        caso.estado = EstadoCaso.PENDIENTE;
+        caso.creadoEn = creadoEn;
+        caso.reportes.add(ReporteEmbebido.desde(primerReporte));
+        return caso;
+    }
+
+    /**
+     * Suma el reporte de otro autor al caso.
+     *
+     * @return {@code false} si esa misma persona ya había reportado este caso: no se cuenta dos veces
+     */
+    public boolean agregarReporte(Reporte reporte) {
+        if (reportes.stream().anyMatch(existente -> existente.esDe(reporte.reportanteId()))) {
+            return false;
+        }
+        reportes.add(ReporteEmbebido.desde(reporte));
+        return true;
     }
 
     public Long getId() {
@@ -107,5 +149,9 @@ public class CasoEntidad {
 
     public List<Evidencia> getEvidencias() {
         return evidencias.stream().map(EvidenciaEmbebida::aDominio).toList();
+    }
+
+    public List<Reporte> getReportes() {
+        return reportes.stream().map(ReporteEmbebido::aDominio).toList();
     }
 }

@@ -59,6 +59,12 @@ export interface PublicacionCreada {
   readonly fechaCreacion: string;
 }
 
+/** Confirmación de POST /api/publicaciones/{id}/reportes. No trae quién reportó (RQ-01). */
+export interface ReporteEnviado {
+  readonly publicacionId: number;
+  readonly estado: string;
+}
+
 /** Cliente de publicaciones-service (puerto 8080 vía proxy o nginx). */
 @Injectable({ providedIn: 'root' })
 export class PublicacionesApi {
@@ -83,5 +89,13 @@ export class PublicacionesApi {
 
   editar(id: string | number, solicitud: EditarPublicacionRequest): Observable<PublicacionCreada> {
     return this.http.put<PublicacionCreada>(`${this.base}/${id}`, solicitud);
+  }
+
+  /** Reporta una publicación ajena (HU-07). El reportante lo toma el backend del token, no se envía. */
+  reportar(publicacionId: string | number, motivo: string): Observable<ReporteEnviado> {
+    return this.http.post<ReporteEnviado>(
+      `${this.base}/${encodeURIComponent(String(publicacionId))}/reportes`,
+      { motivo },
+    );
   }
 }

@@ -24,14 +24,20 @@ public class PublicacionEventPublisher {
         this.rabbitTemplate = rabbitTemplate;
     }
 
+    /**
+     * Emite PublicacionReportada (HU-07). Sale de inmediato y deja pasar el {@code AmqpException}: el
+     * reporte no se guarda en este servicio, así que quien llama tiene que saber si no salió.
+     */
     public void publicarEventoReporte(PublicacionReportadaEvent event) {
         Map<String, Object> payload = new HashMap<>();
+        payload.put("eventId", event.eventId());
+        payload.put("version", event.version());
         payload.put("publicacionId", event.publicacionId());
         payload.put("textoPublicacion", event.textoPublicacion());
         payload.put("autorPublicacionId", event.autorPublicacionId());
-        payload.put("reportanteId", event.reportanteId());
         payload.put("motivo", event.motivo());
-        payload.put("fechaReporte", event.fechaReporte());
+        payload.put("reportanteId", event.reportanteId());
+        payload.put("ocurridoEn", event.ocurridoEn().toString());
 
         rabbitTemplate.convertAndSend(
                 RabbitMQConfig.EXCHANGE_NAME,
@@ -39,8 +45,9 @@ public class PublicacionEventPublisher {
                 payload
         );
 
-        log.info("Evento PublicacionReportada enviado para publicacionId={} por reportanteId={}",
-                event.publicacionId(), event.reportanteId());
+        // Sin reportanteId: quién reportó no se escribe en los registros (RQ-01).
+        log.info("Evento PublicacionReportada enviado: eventId={} publicacionId={}",
+                event.eventId(), event.publicacionId());
     }
 
     /**

@@ -5,6 +5,8 @@ import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.DirectExchange;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.QueueBuilder;
+import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
+import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -12,8 +14,11 @@ import org.springframework.context.annotation.Configuration;
 public class RabbitMQConfig {
 
     public static final String EXCHANGE_NAME = "groseritas.events.exchange";
-    public static final String QUEUE_PUBLICACION_REPORTADA = "publicaciones.reportadas.queue";
+
+    /** PublicacionReportada (HU-07): moderacion-service abre o actualiza el caso con el reporte. */
+    public static final String QUEUE_PUBLICACION_REPORTADA = "moderacion.publicaciones.reportadas.queue";
     public static final String ROUTING_KEY_REPORTADA = "publicacion.reportada";
+    public static final String QUEUE_PUBLICACION_REPORTADA_FALLIDOS = "moderacion.publicaciones.reportadas.dlq";
 
     /** PublicacionCreada (HU-14): moderacion-service evalúa el texto con las reglas de marcado. */
     public static final String QUEUE_PUBLICACION_CREADA = "moderacion.publicaciones.creadas.queue";
@@ -33,7 +38,25 @@ public class RabbitMQConfig {
 
     @Bean
     public Queue publicacionReportadaQueue() {
-        return new Queue(QUEUE_PUBLICACION_REPORTADA, true);
+        // Mismos argumentos que declara publicaciones-service: RabbitMQ rechaza una cola
+        // redeclarada con argumentos distintos.
+        return QueueBuilder.durable(QUEUE_PUBLICACION_REPORTADA)
+                .deadLetterExchange(DLX_NAME)
+                .deadLetterRoutingKey(ROUTING_KEY_REPORTADA)
+                .build();
+    }
+
+    @Bean
+    public Queue publicacionReportadaFallidosQueue() {
+        return QueueBuilder.durable(QUEUE_PUBLICACION_REPORTADA_FALLIDOS).build();
+    }
+
+    @Bean
+    public Binding publicacionReportadaFallidosBinding(Queue publicacionReportadaFallidosQueue,
+            DirectExchange fallidosExchange) {
+        return BindingBuilder.bind(publicacionReportadaFallidosQueue)
+                .to(fallidosExchange)
+                .with(ROUTING_KEY_REPORTADA);
     }
 
     @Bean
@@ -74,5 +97,16 @@ public class RabbitMQConfig {
         return BindingBuilder.bind(publicacionCreadaFallidosQueue)
                 .to(fallidosExchange)
                 .with(ROUTING_KEY_CREADA);
+    }
+
+    /**
+     * Los eventos viajan en JSON en los dos servicios. Con el conversor por defecto viajaban
+     * serializados en Java y el consumidor rechazaba el HashMap salvo que se "confiara en todo",
+     * que abre la puerta a deserializar clases arbitrarias (RQ-01). Spring Boot usa este bean en
+     * el RabbitTemplate y en los listeners.
+     */
+    @Bean
+    public MessageConverter conversorJson() {
+        return new JacksonJsonMessageConverter();
     }
 }
