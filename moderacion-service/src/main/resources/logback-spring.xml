@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Consola igual que la configuración por defecto de Spring Boot.
+
+  Además (CACM-51, RQ-01): los rechazos 401/403 que escribe RegistroRechazos en el logger
+  "seguridad.rechazos" se copian, una línea JSON cada uno, a ${LOG_PATH}/intentos-rechazados.jsonl
+  (por defecto logs/, junto al jar; en el contenedor, /app/logs). Es el extracto que pide la entrega:
+    docker compose exec moderacion-service cat logs/intentos-rechazados.jsonl
+  En el perfil test no se escribe el archivo: las pruebas leen la consola.
+-->
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+
+    <springProfile name="!test">
+        <property name="RUTA_RECHAZOS" value="${LOG_PATH:-logs}/intentos-rechazados.jsonl"/>
+        <appender name="RECHAZOS" class="ch.qos.logback.core.FileAppender">
+            <file>${RUTA_RECHAZOS}</file>
+            <append>true</append>
+            <encoder>
+                <pattern>%msg%n</pattern>
+                <charset>UTF-8</charset>
+            </encoder>
+        </appender>
+        <logger name="seguridad.rechazos" level="INFO">
+            <appender-ref ref="RECHAZOS"/>
+        </logger>
+    </springProfile>
+</configuration>
