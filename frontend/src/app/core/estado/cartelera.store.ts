@@ -103,7 +103,7 @@ export class CarteleraStore {
     );
     this._error.set(null);
   }
-}
+
   private pedir(
     peticion: Observable<Pagina<PublicacionResumen>>,
     alLlegar: (pagina: Pagina<PublicacionResumen>) => void,
