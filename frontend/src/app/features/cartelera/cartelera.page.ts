@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { PublicacionResumen } from '../../core/api/publicaciones.api';
 import { CarteleraStore } from '../../core/estado/cartelera.store';
+import { BotonReportar } from './boton-reportar';
 import { FiltrosCartelera } from './filtros-cartelera';
 import { FormularioEdicionPublicacion } from './formulario-edicion-publicacion';
 import { FormularioPublicacion } from './formulario-publicacion';
@@ -9,7 +10,13 @@ import { FormularioPublicacion } from './formulario-publicacion';
 /** Página de la cartelera: la lista por páginas, con "cargar más" (HU-04). Solo refleja el estado. */
 @Component({
   selector: 'app-cartelera-page',
-  imports: [DatePipe, FiltrosCartelera, FormularioPublicacion, FormularioEdicionPublicacion],
+  imports: [
+    BotonReportar,
+    DatePipe,
+    FiltrosCartelera,
+    FormularioPublicacion,
+    FormularioEdicionPublicacion,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1>Cartelera</h1>
@@ -27,6 +34,7 @@ import { FormularioPublicacion } from './formulario-publicacion';
           <li>
             <strong>{{ pub.titulo }}</strong>
             <button type="button" (click)="iniciarEdicion(pub)">Editar</button>
+            <app-boton-reportar [publicacionId]="pub.id" />
             @if (enEdicionId() === pub.id) {
               <app-formulario-edicion-publicacion
                 [publicacion]="pub"
