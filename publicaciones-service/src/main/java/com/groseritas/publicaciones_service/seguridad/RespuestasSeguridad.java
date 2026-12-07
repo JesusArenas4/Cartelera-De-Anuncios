@@ -25,7 +25,7 @@ import tools.jackson.databind.json.JsonMapper;
  * (RFC 9457) que usa el manejador global.
  *
  * El texto es fijo a propósito (RQ-01): no dice si el recurso existe, qué rol hacía falta ni por
- * qué falló el token.
+ * qué falló el token. El motivo real queda solo en {@link RegistroRechazos} (CACM-51).
  */
 @Component
 public class RespuestasSeguridad implements AuthenticationEntryPoint, AccessDeniedHandler {
@@ -35,9 +35,16 @@ public class RespuestasSeguridad implements AuthenticationEntryPoint, AccessDeni
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
+    private final RegistroRechazos registro;
+
+    public RespuestasSeguridad(RegistroRechazos registro) {
+        this.registro = registro;
+    }
+
     @Override
     public void commence(HttpServletRequest peticion, HttpServletResponse respuesta,
             AuthenticationException error) throws IOException {
+        registro.registrar(peticion, HttpStatus.UNAUTHORIZED.value(), RegistroRechazos.motivoDe401(peticion));
         respuesta.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
         escribir(peticion, respuesta, HttpStatus.UNAUTHORIZED, DETALLE_401);
     }
@@ -45,6 +52,7 @@ public class RespuestasSeguridad implements AuthenticationEntryPoint, AccessDeni
     @Override
     public void handle(HttpServletRequest peticion, HttpServletResponse respuesta,
             AccessDeniedException error) throws IOException {
+        registro.registrar(peticion, HttpStatus.FORBIDDEN.value(), RegistroRechazos.Motivo.SIN_PERMISO);
         escribir(peticion, respuesta, HttpStatus.FORBIDDEN, DETALLE_403);
     }
 
