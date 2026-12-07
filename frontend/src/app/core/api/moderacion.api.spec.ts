@@ -20,4 +20,21 @@ describe('ModeracionApi', () => {
     expect(await respuesta).toEqual({ restringido: false });
     backend.verify();
   });
+
+  it('pide la cola de casos pendientes con la página indicada', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const api = TestBed.inject(ModeracionApi);
+    const backend = TestBed.inject(HttpTestingController);
+
+    const respuesta = firstValueFrom(api.colaPendientes(2, 10));
+    const peticion = backend.expectOne('/api/moderacion/casos?pagina=2&tamano=10');
+    expect(peticion.request.method).toBe('GET');
+    const cola = { elementos: [], pagina: 2, tamano: 10, totalPendientes: 0, hayMas: false };
+    peticion.flush(cola);
+
+    expect(await respuesta).toEqual(cola);
+    backend.verify();
+  });
 });

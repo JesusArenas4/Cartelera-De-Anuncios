@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
@@ -8,6 +8,43 @@ export interface RestriccionVigente {
   readonly motivo?: string | null;
   /** Instante ISO-8601 en que termina la restricción. */
   readonly fin?: string | null;
+}
+
+/** Un reporte tal como lo ve el moderador: el motivo y cuándo, nunca quién reportó. */
+export interface ReporteDeCaso {
+  readonly motivo: string;
+  readonly reportadoEn: string;
+}
+
+/** Por qué una regla señaló el caso; inicio y fin son posiciones sobre el texto copiado. */
+export interface EvidenciaDeCaso {
+  readonly reglaId: string;
+  readonly termino: string;
+  readonly categoriaSenal?: string | null;
+  readonly inicio: number;
+  readonly fin: number;
+}
+
+/** Un caso pendiente de la cola (HU-15). El texto es la copia que llegó en el evento. */
+export interface CasoPendiente {
+  readonly id: number;
+  readonly publicacionId: number;
+  readonly autorId: string;
+  readonly texto: string;
+  /** Instante ISO-8601 en que se abrió el caso. */
+  readonly creadoEn: string;
+  readonly cantidadReportes: number;
+  readonly reportes: readonly ReporteDeCaso[];
+  readonly evidencias: readonly EvidenciaDeCaso[];
+}
+
+/** Respuesta de GET /api/casos: una página de la cola y el total de pendientes. */
+export interface ColaCasos {
+  readonly elementos: readonly CasoPendiente[];
+  readonly pagina: number;
+  readonly tamano: number;
+  readonly totalPendientes: number;
+  readonly hayMas: boolean;
 }
 
 /**
@@ -23,5 +60,12 @@ export class ModeracionApi {
     return this.http.get<RestriccionVigente>(
       `${this.base}/restricciones/autores/${encodeURIComponent(autorId)}/vigente`,
     );
+  }
+
+  /** Casos pendientes del más antiguo al más reciente; solo el moderador (HU-15). */
+  colaPendientes(pagina = 0, tamano?: number): Observable<ColaCasos> {
+    let params = new HttpParams().set('pagina', pagina);
+    if (tamano !== undefined) params = params.set('tamano', tamano);
+    return this.http.get<ColaCasos>(`${this.base}/casos`, { params });
   }
 }
