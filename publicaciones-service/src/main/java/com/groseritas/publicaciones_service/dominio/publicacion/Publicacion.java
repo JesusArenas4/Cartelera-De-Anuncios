@@ -2,6 +2,7 @@ package com.groseritas.publicaciones_service.dominio.publicacion;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 @Entity
@@ -37,15 +38,7 @@ public class Publicacion {
     }
 
     private Publicacion(String titulo, String cuerpo, Categoria categoria, UUID autorId) {
-        if (titulo == null || titulo.isBlank()) {
-            throw new IllegalArgumentException("El título de la publicación no puede estar vacío.");
-        }
-        if (cuerpo == null || cuerpo.isBlank()) {
-            throw new IllegalArgumentException("El cuerpo de la publicación no puede estar vacío.");
-        }
-        if (categoria == null) {
-            throw new IllegalArgumentException("La categoría es obligatoria.");
-        }
+        validarCampos(titulo, cuerpo, categoria);
         if (autorId == null) {
             throw new IllegalArgumentException("El autor de la publicación es obligatorio.");
         }
@@ -55,11 +48,36 @@ public class Publicacion {
         this.categoria = categoria;
         this.autorId = autorId;
         this.estado = EstadoPublicacion.VISIBLE;
-        this.fechaCreacion = LocalDateTime.now();
+        // PostgreSQL guarda microsegundos: con más precisión, la fecha que viaja en el cursor de la
+        // cartelera (HU-04) no sería igual a la guardada y se podrían repetir publicaciones.
+        this.fechaCreacion = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);
     }
 
     public static Publicacion crear(String titulo, String cuerpo, Categoria categoria, UUID autorId) {
         return new Publicacion(titulo, cuerpo, categoria, autorId);
+    }
+
+    public void editar(String nuevoTitulo, String nuevoCuerpo, Categoria nuevaCategoria) {
+        validarCampos(nuevoTitulo, nuevoCuerpo, nuevaCategoria);
+        this.titulo = nuevoTitulo.strip();
+        this.cuerpo = nuevoCuerpo.strip();
+        this.categoria = nuevaCategoria;
+    }
+
+    public boolean perteneceA(UUID usuarioId) {
+        return usuarioId != null && this.autorId.equals(usuarioId);
+    }
+
+    private static void validarCampos(String titulo, String cuerpo, Categoria categoria) {
+        if (titulo == null || titulo.isBlank()) {
+            throw new IllegalArgumentException("El título de la publicación no puede estar vacío.");
+        }
+        if (cuerpo == null || cuerpo.isBlank()) {
+            throw new IllegalArgumentException("El cuerpo de la publicación no puede estar vacío.");
+        }
+        if (categoria == null) {
+            throw new IllegalArgumentException("La categoría es obligatoria.");
+        }
     }
 
     public Long getId() {
