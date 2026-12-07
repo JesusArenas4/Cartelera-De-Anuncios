@@ -78,6 +78,100 @@ describe('FormularioPublicacion', () => {
     expect(host.querySelector('[role="status"]')?.textContent).toContain('publicado');
   });
 
+  /** Llena el formulario con datos válidos y lo envía; devuelve el host para revisar el DOM. */
+  function enviarValido(): { host: HTMLElement; detectar: () => void } {
+    const fixture = TestBed.createComponent(FormularioPublicacion);
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    const inputTitulo = host.querySelector<HTMLInputElement>('#pub-titulo')!;
+    const textareaCuerpo = host.querySelector<HTMLTextAreaElement>('#pub-cuerpo')!;
+    inputTitulo.value = 'Anuncio';
+    inputTitulo.dispatchEvent(new Event('input'));
+    textareaCuerpo.value = 'Cuerpo';
+    textareaCuerpo.dispatchEvent(new Event('input'));
+    host.querySelector('form')!.dispatchEvent(new Event('submit'));
+    return { host, detectar: () => fixture.detectChanges() };
+  }
+
+  describe('autor restringido (HU-06)', () => {
+    it('muestra el motivo y hasta cuándo dura la restricción, en hora de Colombia', () => {
+      const { host, detectar } = enviarValido();
+
+      backend.expectOne('/api/publicaciones').flush(
+        {
+          title: 'Forbidden',
+          status: 403,
+          detail: 'Tiene una restricción vigente y no puede publicar por ahora.',
+          motivo: 'Spam reiterado',
+          fin: '2026-12-10T05:00:00Z',
+        },
+        { status: 403, statusText: 'Forbidden' },
+      );
+      detectar();
+
+      const alerta = host.querySelector('[role="alert"]')!;
+      expect(alerta.textContent).toContain('restricción vigente hasta el');
+      expect(alerta.textContent).toContain('Motivo: Spam reiterado');
+      // 05:00 UTC son las 0:00 del 10 de diciembre en Bogotá (UTC-5).
+      const fecha = alerta.querySelector('time')!;
+      expect(fecha.getAttribute('datetime')).toBe('2026-12-10T05:00:00Z');
+      expect(fecha.textContent).toContain('10 de diciembre de 2026');
+      expect(store.total()).toBe(0);
+    });
+
+    it('sin motivo muestra solo la fecha de fin', () => {
+      const { host, detectar } = enviarValido();
+
+      backend
+        .expectOne('/api/publicaciones')
+        .flush(
+          { title: 'Forbidden', status: 403, motivo: '  ', fin: '2026-12-10T05:00:00Z' },
+          { status: 403, statusText: 'Forbidden' },
+        );
+      detectar();
+
+      const alerta = host.querySelector('[role="alert"]')!;
+      expect(alerta.textContent).toContain('restricción vigente hasta el');
+      expect(alerta.textContent).not.toContain('Motivo:');
+    });
+
+    it('un 403 sin fecha de fin se muestra como un error normal', () => {
+      const { host, detectar } = enviarValido();
+
+      backend.expectOne('/api/publicaciones').flush(
+        {
+          title: 'Forbidden',
+          status: 403,
+          detail: 'No tiene permiso para realizar esta operación.',
+        },
+        { status: 403, statusText: 'Forbidden' },
+      );
+      detectar();
+
+      const alerta = host.querySelector('[role="alert"]')!;
+      expect(alerta.textContent).toContain('No tiene permiso para realizar esta operación.');
+      expect(alerta.textContent).not.toContain('restricción vigente');
+    });
+
+    it('si moderación no responde (503) muestra el mensaje del servicio', () => {
+      const { host, detectar } = enviarValido();
+
+      backend.expectOne('/api/publicaciones').flush(
+        {
+          title: 'Service Unavailable',
+          status: 503,
+          detail: 'No se pudo comprobar si puede publicar. Intente de nuevo en unos minutos.',
+        },
+        { status: 503, statusText: 'Service Unavailable' },
+      );
+      detectar();
+
+      expect(host.querySelector('[role="alert"]')?.textContent).toContain(
+        'No se pudo comprobar si puede publicar',
+      );
+    });
+  });
+
   it('muestra el ProblemDetail cuando el backend responde 400', () => {
     const fixture = TestBed.createComponent(FormularioPublicacion);
     fixture.detectChanges();

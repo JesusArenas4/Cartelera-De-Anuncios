@@ -13,6 +13,19 @@ interface CampoInvalido {
   readonly mensaje: string;
 }
 
+interface RestriccionVigente {
+  readonly motivo: string | null;
+  readonly finIso: string;
+  /** Fecha y hora de fin en hora de Colombia, como la lee una persona. */
+  readonly fin: string;
+}
+
+const FECHA_FIN = new Intl.DateTimeFormat('es-CO', {
+  dateStyle: 'long',
+  timeStyle: 'short',
+  timeZone: 'America/Bogota',
+});
+
 @Component({
   selector: 'app-formulario-publicacion',
   imports: [ReactiveFormsModule],
@@ -60,7 +73,17 @@ interface CampoInvalido {
 
       @if (error(); as problema) {
         <div role="alert">
-          <p>{{ problema.detail ?? problema.title ?? 'No se pudo publicar el anuncio.' }}</p>
+          @if (restriccion(); as r) {
+            <p>
+              No puedes publicar por ahora: tienes una restricción vigente hasta el
+              <time [attr.datetime]="r.finIso">{{ r.fin }}</time>.
+            </p>
+            @if (r.motivo) {
+              <p>Motivo: {{ r.motivo }}</p>
+            }
+          } @else {
+            <p>{{ problema.detail ?? problema.title ?? 'No se pudo publicar el anuncio.' }}</p>
+          }
           @if (camposInvalidos().length > 0) {
             <ul>
               @for (item of camposInvalidos(); track item.campo) {
@@ -91,6 +114,25 @@ export class FormularioPublicacion {
     titulo: ['', [Validators.required, Validators.maxLength(150)]],
     categoria: ['GENERAL' as CategoriaPublicacion, [Validators.required]],
     cuerpo: ['', [Validators.required]],
+  });
+
+  /**
+   * HU-06: publicaciones-service responde 403 con `motivo` y `fin` (instante ISO-8601) cuando el
+   * autor está restringido. Se muestran los dos para que sepa hasta cuándo no puede publicar.
+   * Cualquier otro 403 (sin `fin`) se muestra como un error normal.
+   */
+  protected readonly restriccion = computed<RestriccionVigente | null>(() => {
+    const problema = this.error();
+    const fin = problema?.['fin'];
+    if (problema?.status !== 403 || typeof fin !== 'string' || Number.isNaN(Date.parse(fin))) {
+      return null;
+    }
+    const motivo = problema['motivo'];
+    return {
+      motivo: typeof motivo === 'string' && motivo.trim() ? motivo : null,
+      finIso: fin,
+      fin: FECHA_FIN.format(new Date(fin)),
+    };
   });
 
   protected readonly camposInvalidos = computed<readonly CampoInvalido[]>(() => {
