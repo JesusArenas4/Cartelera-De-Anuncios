@@ -1,13 +1,15 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { PublicacionResumen } from '../../core/api/publicaciones.api';
 import { CarteleraStore } from '../../core/estado/cartelera.store';
 import { FiltrosCartelera } from './filtros-cartelera';
+import { FormularioEdicionPublicacion } from './formulario-edicion-publicacion';
 import { FormularioPublicacion } from './formulario-publicacion';
 
 /** Página de la cartelera: la lista por páginas, con "cargar más" (HU-04). Solo refleja el estado. */
 @Component({
   selector: 'app-cartelera-page',
-  imports: [DatePipe, FiltrosCartelera, FormularioPublicacion],
+  imports: [DatePipe, FiltrosCartelera, FormularioPublicacion, FormularioEdicionPublicacion],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1>Cartelera</h1>
@@ -24,6 +26,14 @@ import { FormularioPublicacion } from './formulario-publicacion';
         @for (pub of store.publicaciones(); track pub.id) {
           <li>
             <strong>{{ pub.titulo }}</strong>
+            <button type="button" (click)="iniciarEdicion(pub)">Editar</button>
+            @if (enEdicionId() === pub.id) {
+              <app-formulario-edicion-publicacion
+                [publicacion]="pub"
+                (guardado)="cerrarEdicion()"
+                (cancelar)="cerrarEdicion()"
+              />
+            }
             <small> · {{ pub.categoria }} · {{ pub.fechaCreacion | date: 'short' }}</small>
           </li>
         }
@@ -41,8 +51,17 @@ import { FormularioPublicacion } from './formulario-publicacion';
 })
 export class CarteleraPage implements OnInit {
   protected readonly store = inject(CarteleraStore);
+  protected readonly enEdicionId = signal<number | null>(null);
 
   ngOnInit(): void {
     this.store.cargar();
+  }
+
+  protected iniciarEdicion(pub: PublicacionResumen): void {
+    this.enEdicionId.set(pub.id);
+  }
+
+  protected cerrarEdicion(): void {
+    this.enEdicionId.set(null);
   }
 }

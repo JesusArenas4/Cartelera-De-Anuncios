@@ -1,6 +1,7 @@
 package com.groseritas.publicaciones_service.controller;
 
 import com.groseritas.publicaciones_service.dto.CrearPublicacionRequest;
+import com.groseritas.publicaciones_service.dto.EditarPublicacionRequest;
 import com.groseritas.publicaciones_service.dto.PublicacionResponse;
 import com.groseritas.publicaciones_service.seguridad.UsuarioActual;
 import com.groseritas.publicaciones_service.service.PublicacionService;
@@ -11,10 +12,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
 
-/**
- * Bajo /api/publicaciones: es la ruta que Angular, el proxy de desarrollo y nginx reenvían tal
- * cual, y la que protege la matriz de ConfiguracionSeguridad.
- */
 @RestController
 @RequestMapping("/api/publicaciones")
 public class PublicacionController {
@@ -32,5 +29,14 @@ public class PublicacionController {
         UUID autorId = UUID.fromString(usuarioActual.id());
         PublicacionResponse creada = publicacionService.crear(request, autorId);
         return ResponseEntity.status(HttpStatus.CREATED).body(creada);
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<PublicacionResponse> editar(
+            @PathVariable Long id,
+            @Valid @RequestBody EditarPublicacionRequest request) {
+        UUID autorId = UUID.fromString(usuarioActual.id());
+        PublicacionResponse actualizada = publicacionService.editar(id, request, autorId);
+        return ResponseEntity.ok(actualizada);
     }
 }

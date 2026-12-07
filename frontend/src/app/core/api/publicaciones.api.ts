@@ -6,6 +6,7 @@ import { Observable } from 'rxjs';
 export interface PublicacionResumen {
   readonly id: number;
   readonly titulo: string;
+  readonly cuerpo?: string;
   readonly categoria: string;
   readonly autorId: string;
   /** Fecha y hora ISO-8601 de publicación. */
@@ -42,6 +43,12 @@ export interface CrearPublicacionRequest {
   readonly categoria: CategoriaPublicacion;
 }
 
+export interface EditarPublicacionRequest {
+  readonly titulo: string;
+  readonly cuerpo: string;
+  readonly categoria: CategoriaPublicacion;
+}
+
 export interface PublicacionCreada {
   readonly id: number | string;
   readonly titulo: string;
@@ -72,5 +79,9 @@ export class PublicacionesApi {
 
   crear(solicitud: CrearPublicacionRequest): Observable<PublicacionCreada> {
     return this.http.post<PublicacionCreada>(this.base, solicitud);
+  }
+
+  editar(id: string | number, solicitud: EditarPublicacionRequest): Observable<PublicacionCreada> {
+    return this.http.put<PublicacionCreada>(`${this.base}/${id}`, solicitud);
   }
 }

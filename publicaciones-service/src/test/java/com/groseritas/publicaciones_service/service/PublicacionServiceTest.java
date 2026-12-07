@@ -8,6 +8,8 @@ import com.groseritas.publicaciones_service.dominio.publicacion.Publicacion;
 import com.groseritas.publicaciones_service.dominio.restriccion.AutorRestringidoException;
 import com.groseritas.publicaciones_service.dto.CrearPublicacionRequest;
 import com.groseritas.publicaciones_service.dto.PublicacionResponse;
+import com.groseritas.publicaciones_service.event.PublicacionCreadaEvent;
+import com.groseritas.publicaciones_service.messaging.PublicacionEventPublisher;
 import com.groseritas.publicaciones_service.repository.PublicacionRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -31,6 +33,9 @@ class PublicacionServiceTest {
 
     @Mock
     private VerificadorRestriccion verificadorRestriccion;
+
+    @Mock
+    private PublicacionEventPublisher eventos;
 
     @InjectMocks
     private PublicacionService publicacionService;
@@ -82,5 +87,32 @@ class PublicacionServiceTest {
 
         assertThrows(AutorRestringidoException.class, () -> publicacionService.crear(request, UUID.randomUUID()));
         verify(publicacionRepository, never()).save(any());
+    }
+
+    @Test
+    void crearEmitePublicacionCreadaYLaPublicacionSigueVisible() {
+        UUID autorId = UUID.randomUUID();
+        CrearPublicacionRequest request = new CrearPublicacionRequest("Oferta", "Esto no es una estafa", "GENERAL");
+        when(publicacionRepository.save(any(Publicacion.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        PublicacionResponse response = publicacionService.crear(request, autorId);
+
+        ArgumentCaptor<PublicacionCreadaEvent> evento = ArgumentCaptor.forClass(PublicacionCreadaEvent.class);
+        verify(eventos).publicarPublicacionCreada(evento.capture());
+        assertEquals(autorId.toString(), evento.getValue().autorId());
+        assertEquals("Oferta", evento.getValue().titulo());
+        assertEquals("Esto no es una estafa", evento.getValue().cuerpo());
+        // El marcado señala, no sanciona: crear no cambia la visibilidad (RF-06).
+        assertEquals(EstadoPublicacion.VISIBLE.name(), String.valueOf(response.estado()));
+    }
+
+    @Test
+    void crearDeAutorRestringidoNoEmiteEvento() {
+        CrearPublicacionRequest request = new CrearPublicacionRequest("Título", "Cuerpo", "GENERAL");
+        doThrow(new AutorRestringidoException("Spam", Instant.now().plusSeconds(3600)))
+                .when(verificadorRestriccion).exigirQuePuedaPublicar();
+
+        assertThrows(AutorRestringidoException.class, () -> publicacionService.crear(request, UUID.randomUUID()));
+        verifyNoInteractions(eventos);
     }
 }

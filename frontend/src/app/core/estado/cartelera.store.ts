@@ -78,11 +78,29 @@ export class CarteleraStore {
     const resumen: PublicacionResumen = {
       id: Number(creada.id),
       titulo: creada.titulo,
+      cuerpo: creada.cuerpo,
       categoria: creada.categoria,
       autorId: creada.autorId,
       fechaCreacion: creada.fechaCreacion,
     };
     this._publicaciones.update((actuales) => [resumen, ...actuales]);
+    this._error.set(null);
+  }
+
+  actualizar(actualizada: PublicacionCreada): void {
+    const idObjetivo = Number(actualizada.id);
+    this._publicaciones.update((actuales) =>
+      actuales.map((pub) =>
+        pub.id === idObjetivo
+          ? {
+              ...pub,
+              titulo: actualizada.titulo,
+              cuerpo: actualizada.cuerpo,
+              categoria: actualizada.categoria,
+            }
+          : pub,
+      ),
+    );
     this._error.set(null);
   }
 

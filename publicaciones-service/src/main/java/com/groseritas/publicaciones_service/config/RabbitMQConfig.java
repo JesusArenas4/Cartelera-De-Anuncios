@@ -14,6 +14,9 @@ public class RabbitMQConfig {
     public static final String QUEUE_PUBLICACION_REPORTADA = "publicaciones.reportadas.queue";
     public static final String ROUTING_KEY_REPORTADA = "publicacion.reportada";
 
+    /** PublicacionCreada (HU-14): la cola la declara moderacion-service, que es quien la consume. */
+    public static final String ROUTING_KEY_CREADA = "publicacion.creada";
+
     @Bean
     public DirectExchange eventsExchange() {
         return new DirectExchange(EXCHANGE_NAME);
