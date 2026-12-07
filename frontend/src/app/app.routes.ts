@@ -1,8 +1,10 @@
 import { Routes } from '@angular/router';
+import { inicioSegunRol, soloModerador } from './core/auth/auth.guards';
 
 /** Cada página se carga bajo demanda: el paquete inicial solo trae el shell. */
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'cartelera' },
+  // HU-08: el autor llega a la cartelera y el moderador a su escritorio.
+  { path: '', pathMatch: 'full', redirectTo: inicioSegunRol },
   {
     path: 'cartelera',
     title: 'Cartelera',
@@ -19,8 +21,9 @@ export const routes: Routes = [
   {
     path: 'moderacion',
     title: 'Moderación',
+    canActivate: [soloModerador],
     loadComponent: () =>
       import('./features/moderacion/moderacion.page').then((m) => m.ModeracionPage),
   },
-  { path: '**', redirectTo: 'cartelera' },
+  { path: '**', redirectTo: inicioSegunRol },
 ];

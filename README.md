@@ -106,7 +106,25 @@ Servicios transversales: Keycloak (Identidad y JWT) · Almacenamiento de Objetos
 | `publicaciones-db` | `5434` | `5432` | BD `publicaciones_db` (`postgres` / `postgres`) |
 | `moderacion-db` | `5433` | `5432` | BD `moderacion_db` (`postgres` / `postgres`) |
 | `rabbitmq-broker` | `5672` / `15672` | `5672` / `15672` | Panel web en `http://localhost:15672` (`guest` / `guest`) |
-| `keycloak` | `8180` | `8080` | Consola en `http://localhost:8180` (`admin` / `admin`). Realm `cartelera`, cliente `cartelera-app`, usuarios `autor1` (rol `autor`) y `moderador1` (rol `moderador`). Credenciales solo de desarrollo |
+| `keycloak` | `8180` | `8080` | Consola en `http://localhost:8180` (`admin` / `admin`). Realm `cartelera`, cliente `cartelera-app`, usuarios `autor1` / `Autor1-dev` (rol `autor`) y `moderador1` / `Moderador1-dev` (rol `moderador`). Credenciales solo de desarrollo |
+
+### Iniciar sesión en la aplicación (HU-08)
+
+Abre `http://localhost:4200`: la aplicación te manda a la página de login de Keycloak y, al volver, te lleva a la vista de tu rol.
+
+| Usuario | Contraseña | Llega a |
+| :--- | :--- | :--- |
+| `autor1` | `Autor1-dev` | Cartelera, con los formularios para publicar y comentar |
+| `moderador1` | `Moderador1-dev` | Escritorio de moderación (también puede ver la cartelera, sin publicar ni comentar) |
+
+El cliente usa Authorization Code con PKCE (`cartelera-app`, público). Las contraseñas solo sirven para desarrollo: el realm se vuelve a importar en cada `docker compose up`.
+
+Para pedir un token desde la terminal (pruebas con `curl` o k6):
+
+```bash
+curl -s -d grant_type=password -d client_id=cartelera-app -d username=autor1 -d password=Autor1-dev \
+  http://localhost:8180/realms/cartelera/protocol/openid-connect/token
+```
 
 ### Verificación Rápida de Comunicación entre Servicios
 

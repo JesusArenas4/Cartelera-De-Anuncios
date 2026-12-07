@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ErrorApi, ProblemDetail } from '../../core/api/problema-api';
+import { AuthStore } from '../../core/auth/auth.store';
 import { Publicacion, PublicacionesApi } from '../../core/api/publicaciones.api';
 import { FormularioComentario } from './formulario-comentario';
 import { ListaComentarios } from './lista-comentarios';
@@ -42,7 +43,9 @@ import { ListaComentarios } from './lista-comentarios';
       <section aria-labelledby="titulo-comentarios">
         <h2 id="titulo-comentarios">Comentarios</h2>
         <app-lista-comentarios #lista [publicacionId]="pub.id" />
-        <app-formulario-comentario [publicacionId]="pub.id" (comentado)="lista.agregar($event)" />
+        @if (auth.esAutor()) {
+          <app-formulario-comentario [publicacionId]="pub.id" (comentado)="lista.agregar($event)" />
+        }
       </section>
     }
   `,
@@ -54,6 +57,8 @@ import { ListaComentarios } from './lista-comentarios';
 })
 export class DetallePublicacionPage {
   private readonly api = inject(PublicacionesApi);
+  /** Comentar es solo del autor (HU-12); el moderador lee sin el formulario. */
+  protected readonly auth = inject(AuthStore);
 
   /** Parámetro :id de la ruta (withComponentInputBinding). */
   readonly id = input.required<string>();
