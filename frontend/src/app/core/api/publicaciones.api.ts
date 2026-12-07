@@ -2,14 +2,25 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
+/** Una publicación en la lista de la cartelera (sin el cuerpo, que se ve en el detalle). */
 export interface PublicacionResumen {
-  readonly id: string;
+  readonly id: number;
   readonly titulo: string;
   readonly cuerpo?: string;
   readonly categoria?: string;
+  readonly categoria: string;
   readonly autorId: string;
-  /** Instante ISO-8601 de publicación. */
-  readonly publicadaEn: string;
+  /** Fecha y hora ISO-8601 de publicación. */
+  readonly fechaCreacion: string;
+}
+
+/**
+ * Una página por cursor. `siguienteCursor` es null en la última; si no, se devuelve tal cual
+ * para pedir la siguiente. Es opaco: la interfaz no lo arma ni lo interpreta.
+ */
+export interface Pagina<T> {
+  readonly elementos: readonly T[];
+  readonly siguienteCursor: string | null;
 }
 
 export interface FiltroCartelera {
@@ -55,11 +66,16 @@ export class PublicacionesApi {
   private readonly http = inject(HttpClient);
   private readonly base = '/api/publicaciones';
 
-  listar(filtro: FiltroCartelera = {}): Observable<PublicacionResumen[]> {
+  /** Una página de la cartelera; sin cursor, la primera (HU-04, HU-05). */
+  listar(
+    filtro: FiltroCartelera = {},
+    cursor: string | null = null,
+  ): Observable<Pagina<PublicacionResumen>> {
     let params = new HttpParams();
     if (filtro.categoria) params = params.set('categoria', filtro.categoria);
     if (filtro.autorId) params = params.set('autorId', filtro.autorId);
-    return this.http.get<PublicacionResumen[]>(this.base, { params });
+    if (cursor) params = params.set('cursor', cursor);
+    return this.http.get<Pagina<PublicacionResumen>>(this.base, { params });
   }
 
   crear(solicitud: CrearPublicacionRequest): Observable<PublicacionCreada> {

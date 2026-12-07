@@ -17,14 +17,18 @@ describe('ContadorPublicaciones y CarteleraPage comparten el estado', () => {
     pagina.detectChanges();
     backend
       .expectOne('/api/publicaciones')
-      .flush([
-        {
-          id: 'p-1',
-          titulo: 'Vendo bicicleta',
-          autorId: 'a-1',
-          publicadaEn: '2026-11-23T10:00:00Z',
-        },
-      ]);
+      .flush({
+        elementos: [
+          {
+            id: 1,
+            titulo: 'Vendo bicicleta',
+            categoria: 'COMPRA_VENTA',
+            autorId: 'a-1',
+            fechaCreacion: '2026-11-23T10:00:00',
+          },
+        ],
+        siguienteCursor: null,
+      });
     await contador.whenStable();
     await pagina.whenStable();
 
