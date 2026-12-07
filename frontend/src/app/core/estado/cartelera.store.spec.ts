@@ -162,4 +162,23 @@ describe('CarteleraStore', () => {
     expect(store.error()?.detail).toBe('El cursor de paginación no es válido');
     expect(store.hayMas()).toBe(true);
   });
+
+  it('quitar saca de la lista la publicación borrada y deja las demás', () => {
+    const store = TestBed.inject(CarteleraStore);
+    for (const id of [1, 2, 3]) {
+      store.agregar({
+        id,
+        titulo: `Anuncio ${id}`,
+        cuerpo: 'x',
+        categoria: 'GENERAL',
+        autorId: 'a-1',
+        estado: 'VISIBLE',
+        fechaCreacion: '2026-12-01T08:00:00',
+      });
+    }
+
+    store.quitar(2);
+
+    expect(store.publicaciones().map((pub) => pub.id)).toEqual([3, 1]);
+  });
 });
