@@ -3,6 +3,7 @@ package com.groseritas.publicaciones_service.dominio.publicacion;
 import com.groseritas.publicaciones_service.dominio.error.ErrorDominio;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.util.UUID;
 
@@ -41,14 +42,15 @@ class EditarPublicacionDominioTest {
     }
 
     @Test
-    @DisplayName("Excepciones de dominio exponen los tipos NO_ENCONTRADO y PROHIBIDO")
+    @DisplayName("No encontrada es NO_ENCONTRADO; no ser el dueño es un rechazo de la cadena de seguridad (403)")
     void excepcionesExponenTiposCorrectos() {
         var noEncontrada = new PublicacionNoEncontradaException(12L);
         var noPropietario = new NoEsPropietarioException(12L);
 
         assertThat(noEncontrada.tipo()).isEqualTo(ErrorDominio.Tipo.NO_ENCONTRADO);
         assertThat(noEncontrada.getMessage()).contains("12");
-        assertThat(noPropietario.tipo()).isEqualTo(ErrorDominio.Tipo.PROHIBIDO);
+        // Lo atiende RespuestasSeguridad: 403 genérico y queda en el registro de rechazos (CACM-51).
+        assertThat(noPropietario).isInstanceOf(AccessDeniedException.class);
         assertThat(noPropietario.getMessage()).contains("12");
     }
 }

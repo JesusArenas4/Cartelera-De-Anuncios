@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PublicacionResumen } from '../../core/api/publicaciones.api';
+import { AuthStore } from '../../core/auth/auth.store';
 import { CarteleraStore } from '../../core/estado/cartelera.store';
 import { BotonReportar } from './boton-reportar';
 import { FiltrosCartelera } from './filtros-cartelera';
@@ -22,7 +23,9 @@ import { FormularioPublicacion } from './formulario-publicacion';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1>Cartelera</h1>
-    <app-formulario-publicacion />
+    @if (auth.esAutor()) {
+      <app-formulario-publicacion />
+    }
     <app-filtros-cartelera />
     @if (store.cargando()) {
       <p>Cargando…</p>
@@ -64,6 +67,8 @@ import { FormularioPublicacion } from './formulario-publicacion';
 export class CarteleraPage implements OnInit {
   protected readonly store = inject(CarteleraStore);
   protected readonly enEdicionId = signal<number | null>(null);
+  /** Publicar es solo del autor (HU-01); el moderador ve la cartelera sin el formulario. */
+  protected readonly auth = inject(AuthStore);
 
   ngOnInit(): void {
     this.store.cargar();

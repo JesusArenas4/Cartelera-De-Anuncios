@@ -62,4 +62,24 @@ class PublicacionTest {
         assertThrows(CategoriaInexistenteException.class, () -> Categoria.desdeTexto(" "));
         assertThrows(CategoriaInexistenteException.class, () -> Categoria.desdeTexto(null));
     }
+
+    @Test
+    void esDeSuAutorSegunElSubDelToken() {
+        UUID autorId = UUID.randomUUID();
+        Publicacion pub = Publicacion.crear("Título", "Cuerpo", Categoria.GENERAL, autorId);
+
+        assertTrue(pub.esDe(autorId.toString()));
+        assertTrue(pub.esDe(autorId.toString().toUpperCase()));
+        assertTrue(pub.esDe(" " + autorId + " "));
+    }
+
+    @Test
+    void noEsDeOtroUsuarioNiDeNadie() {
+        Publicacion pub = Publicacion.crear("Título", "Cuerpo", Categoria.GENERAL, UUID.randomUUID());
+
+        assertFalse(pub.esDe(UUID.randomUUID().toString()));
+        assertFalse(pub.esDe("no-es-un-uuid"));
+        assertFalse(pub.esDe(""));
+        assertFalse(pub.esDe(null));
+    }
 }

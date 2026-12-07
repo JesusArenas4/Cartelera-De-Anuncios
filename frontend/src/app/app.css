@@ -20,3 +20,9 @@ nav a.activo {
 main {
   padding: 1rem;
 }
+
+.sesion {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
