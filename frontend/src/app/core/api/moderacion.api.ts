@@ -38,6 +38,25 @@ export interface CasoPendiente {
   readonly evidencias: readonly EvidenciaDeCaso[];
 }
 
+/** Un reporte en el detalle del caso: aquí sí viene quién reportó, porque solo lo ve el moderador. */
+export interface ReporteDetalle extends ReporteDeCaso {
+  readonly reportanteId: string;
+}
+
+/** Respuesta de GET /api/casos/{id} (HU-16): texto, motivos, quién reportó y términos marcados. */
+export interface DetalleCaso {
+  readonly id: number;
+  readonly publicacionId: number;
+  readonly autorId: string;
+  readonly texto: string;
+  readonly estado: 'PENDIENTE' | 'RESUELTO';
+  /** Instante ISO-8601 en que se abrió el caso. */
+  readonly creadoEn: string;
+  readonly cantidadReportes: number;
+  readonly reportes: readonly ReporteDetalle[];
+  readonly evidencias: readonly EvidenciaDeCaso[];
+}
+
 /** Respuesta de GET /api/casos: una página de la cola y el total de pendientes. */
 export interface ColaCasos {
   readonly elementos: readonly CasoPendiente[];
@@ -67,5 +86,10 @@ export class ModeracionApi {
     let params = new HttpParams().set('pagina', pagina);
     if (tamano !== undefined) params = params.set('tamano', tamano);
     return this.http.get<ColaCasos>(`${this.base}/casos`, { params });
+  }
+
+  /** La evidencia completa de un caso; solo el moderador (HU-16). */
+  detalleCaso(id: number): Observable<DetalleCaso> {
+    return this.http.get<DetalleCaso>(`${this.base}/casos/${id}`);
   }
 }

@@ -1,6 +1,7 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { problemDetailInterceptor } from '../../core/api/problem-detail.interceptor';
 import { INTERVALO_SONDEO_MS } from '../../core/estado/cola-moderacion.store';
 import { ModeracionPage } from './moderacion.page';
@@ -17,6 +18,7 @@ describe('ModeracionPage', () => {
     await TestBed.configureTestingModule({
       imports: [ModeracionPage],
       providers: [
+        provideRouter([]),
         provideHttpClient(withInterceptors([problemDetailInterceptor])),
         provideHttpClientTesting(),
       ],
@@ -118,16 +120,14 @@ describe('ModeracionPage', () => {
   });
 
   it('si el backend responde 403 muestra su detalle', () => {
-    backend
-      .expectOne(URL)
-      .flush(
-        {
-          title: 'Forbidden',
-          status: 403,
-          detail: 'No tiene permiso para realizar esta operación.',
-        },
-        { status: 403, statusText: 'Forbidden' },
-      );
+    backend.expectOne(URL).flush(
+      {
+        title: 'Forbidden',
+        status: 403,
+        detail: 'No tiene permiso para realizar esta operación.',
+      },
+      { status: 403, statusText: 'Forbidden' },
+    );
     fixture.detectChanges();
 
     expect(host.querySelector('[role="alert"]')?.textContent).toContain(

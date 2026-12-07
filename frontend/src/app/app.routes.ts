@@ -14,5 +14,11 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/moderacion/moderacion.page').then((m) => m.ModeracionPage),
   },
+  {
+    path: 'moderacion/casos/:id',
+    title: 'Detalle del caso',
+    loadComponent: () =>
+      import('./features/moderacion/detalle-caso.page').then((m) => m.DetalleCasoPage),
+  },
   { path: '**', redirectTo: 'cartelera' },
 ];
