@@ -6,9 +6,10 @@ import java.util.Objects;
 /**
  * Un reporte de un autor sobre la publicación de un caso (HU-07, RF-05).
  *
- * {@code reportanteId} existe para auditar y para que un mismo autor no cuente dos veces en un
- * caso. La cola de moderación (HU-15) y cualquier respuesta HTTP NO deben exponerlo (RQ-01):
- * el moderador ve los motivos y cuántos reportes hay, no quién reportó.
+ * {@code reportanteId} existe para auditar, para que un mismo autor no cuente dos veces en un
+ * caso y para que el moderador lo vea en el detalle del caso (HU-16). Fuera de ese detalle, que
+ * solo alcanza el moderador, ninguna respuesta HTTP lo expone (RQ-01): ni la cola (HU-15) ni la
+ * confirmación del reporte (HU-07).
  *
  * Java puro, sin Spring ni JPA (RQ-02).
  */

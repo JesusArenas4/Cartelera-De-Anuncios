@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { ColaModeracionStore } from '../../core/estado/cola-moderacion.store';
 
 /**
@@ -9,7 +10,7 @@ import { ColaModeracionStore } from '../../core/estado/cola-moderacion.store';
  */
 @Component({
   selector: 'app-moderacion-page',
-  imports: [DatePipe],
+  imports: [DatePipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1>Moderación</h1>
@@ -32,7 +33,11 @@ import { ColaModeracionStore } from '../../core/estado/cola-moderacion.store';
         @for (caso of store.casos(); track caso.id) {
           <li class="caso">
             <header>
-              <strong>Publicación #{{ caso.publicacionId }}</strong>
+              <strong>
+                <a [routerLink]="['/moderacion/casos', caso.id]"
+                  >Publicación #{{ caso.publicacionId }}</a
+                >
+              </strong>
               <small>
                 Abierto {{ caso.creadoEn | date: 'short' }} · autor {{ caso.autorId }}
               </small>

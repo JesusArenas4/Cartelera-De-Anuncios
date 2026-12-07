@@ -35,7 +35,8 @@ import jakarta.persistence.Version;
  * publicación); HU-15 agrega la cola, y HU-17 la resolución (por eso {@code version}).
  *
  * Un caso puede tener evidencias (lo señaló una regla), reportes (lo reportó un autor) o ambos.
- * Los reportes guardan quién reportó solo para auditar: ninguna respuesta lo expone (RQ-01).
+ * Los reportes guardan quién reportó para auditar; solo el detalle del caso, que ve únicamente el
+ * moderador, lo expone (HU-16, RQ-01).
  */
 @Entity
 @Table(name = "caso", indexes = @Index(name = "ix_caso_estado_creado", columnList = "estado, creado_en"))
@@ -124,7 +125,7 @@ public class CasoEntidad {
         return true;
     }
 
-    /** El caso con sus reportes y evidencias, como lo lee la cola (HU-15). */
+    /** El caso con sus reportes y evidencias, como lo leen la cola (HU-15) y el detalle (HU-16). */
     public Caso aDominio() {
         return new Caso(id, publicacionId, autorId, texto, estado, creadoEn, getEvidencias(), getReportes());
     }

@@ -49,16 +49,24 @@ class ReporteRabbitIntegracionTest {
     /** Criterio de aceptación de HU-07: el caso aparece en la cola en menos de 5 s. */
     private static final Duration LIMITE = Duration.ofSeconds(5);
 
+    @SuppressWarnings("resource")
     static final GenericContainer<?> RABBIT = new GenericContainer<>(
             DockerImageName.parse("rabbitmq:3-management-alpine"))
             .withExposedPorts(5672)
             .waitingFor(Wait.forLogMessage(".*Server startup complete.*", 1));
 
     @BeforeAll
-    static void arrancarRabbit() {
-        assumeTrue(DockerClientFactory.instance().isDockerAvailable(), "Esta prueba necesita Docker");
-        RABBIT.start();
-    }
+        static void arrancarRabbit() {
+            assumeTrue(DockerClientFactory.instance().isDockerAvailable(), "Esta prueba necesita Docker");
+            RABBIT.start();
+        }
+
+        @org.junit.jupiter.api.AfterAll
+        static void detenerRabbit() {
+            if (RABBIT.isRunning()) {
+                RABBIT.stop();
+            }
+        }
 
     @DynamicPropertySource
     static void apuntarAlBroker(DynamicPropertyRegistry registro) {

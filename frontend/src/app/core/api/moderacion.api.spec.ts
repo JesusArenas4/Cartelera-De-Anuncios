@@ -37,4 +37,20 @@ describe('ModeracionApi', () => {
     expect(await respuesta).toEqual(cola);
     backend.verify();
   });
+
+  it('pide el detalle de un caso por su id', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const api = TestBed.inject(ModeracionApi);
+    const backend = TestBed.inject(HttpTestingController);
+
+    const respuesta = firstValueFrom(api.detalleCaso(7));
+    const peticion = backend.expectOne('/api/moderacion/casos/7');
+    expect(peticion.request.method).toBe('GET');
+    peticion.flush({ id: 7 });
+
+    expect(await respuesta).toEqual({ id: 7 });
+    backend.verify();
+  });
 });
