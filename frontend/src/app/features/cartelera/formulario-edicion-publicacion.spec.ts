@@ -20,7 +20,7 @@ import { FormularioEdicionPublicacion } from './formulario-edicion-publicacion';
 })
 class HostEdicionTest {
   pub: PublicacionResumen = {
-    id: '42',
+    id: 42,
     titulo: 'Título original',
     cuerpo: 'Cuerpo original',
     categoria: 'GENERAL',
