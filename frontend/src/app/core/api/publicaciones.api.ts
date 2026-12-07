@@ -7,7 +7,6 @@ export interface PublicacionResumen {
   readonly id: number;
   readonly titulo: string;
   readonly cuerpo?: string;
-  readonly categoria?: string;
   readonly categoria: string;
   readonly autorId: string;
   /** Fecha y hora ISO-8601 de publicación. */
