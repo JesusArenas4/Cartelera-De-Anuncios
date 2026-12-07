@@ -5,6 +5,8 @@ import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.DirectExchange;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.QueueBuilder;
+import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
+import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -95,5 +97,16 @@ public class RabbitMQConfig {
         return BindingBuilder.bind(publicacionCreadaFallidosQueue)
                 .to(fallidosExchange)
                 .with(ROUTING_KEY_CREADA);
+    }
+
+    /**
+     * Los eventos viajan en JSON en los dos servicios. Con el conversor por defecto viajaban
+     * serializados en Java y el consumidor rechazaba el HashMap salvo que se "confiara en todo",
+     * que abre la puerta a deserializar clases arbitrarias (RQ-01). Spring Boot usa este bean en
+     * el RabbitTemplate y en los listeners.
+     */
+    @Bean
+    public MessageConverter conversorJson() {
+        return new JacksonJsonMessageConverter();
     }
 }
