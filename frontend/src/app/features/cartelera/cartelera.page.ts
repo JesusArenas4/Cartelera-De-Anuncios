@@ -7,7 +7,7 @@ import { FormularioPublicacion } from './formulario-publicacion';
 /** Página de la cartelera: la lista por páginas, con "cargar más" (HU-04). Solo refleja el estado. */
 @Component({
   selector: 'app-cartelera-page',
-  imports: [DatePipe, FiltrosCartelera, FormularioPublicacion],
+  imports: [DatePipe, FiltrosCartelera, FormularioPublicacion, FormularioEdicionPublicacion],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1>Cartelera</h1>
