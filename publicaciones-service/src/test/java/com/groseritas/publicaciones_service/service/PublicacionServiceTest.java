@@ -20,6 +20,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Instant;
 import java.util.UUID;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -36,6 +37,9 @@ class PublicacionServiceTest {
 
     @Mock
     private PublicacionEventPublisher eventos;
+
+    @Mock
+    private AlmacenImagenesService almacenImagenes;
 
     @InjectMocks
     private PublicacionService publicacionService;
@@ -115,4 +119,18 @@ class PublicacionServiceTest {
         assertThrows(AutorRestringidoException.class, () -> publicacionService.crear(request, UUID.randomUUID()));
         verifyNoInteractions(eventos);
     }
+
+    @Test
+    void siFallaAlGuardarEnBdLimpiaLasImagenesSubidasEnS3() {
+        UUID autorId = UUID.randomUUID();
+        CrearPublicacionRequest request = new CrearPublicacionRequest("Título", "Cuerpo", "GENERAL");
+        List<String> claves = List.of("publicaciones/uuid-1.jpg");
+
+        when(almacenImagenes.subirImagenes(any())).thenReturn(claves);
+        when(publicacionRepository.save(any(Publicacion.class))).thenThrow(new RuntimeException("Error BD"));
+
+        assertThrows(RuntimeException.class, () -> publicacionService.crear(request, List.of(), autorId));
+        verify(almacenImagenes).eliminarSilenciosamente(claves);
+    }
+
 }

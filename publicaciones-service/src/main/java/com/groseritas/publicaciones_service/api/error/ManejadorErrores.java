@@ -11,9 +11,12 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import com.groseritas.publicaciones_service.dominio.error.ErrorDominio;
+
+import jakarta.validation.ConstraintViolationException;
 
 /**
  * Formato único de error: ProblemDetail (RFC 9457).
@@ -29,6 +32,17 @@ public class ManejadorErrores extends ResponseEntityExceptionHandler {
         return ProblemDetail.forStatusAndDetail(estadoDe(error.tipo()), error.getMessage());
     }
 
+    @ExceptionHandler(ConstraintViolationException.class)
+    ProblemDetail constraintViolation(ConstraintViolationException ex) {
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST, "La solicitud tiene campos inválidos");
+        List<CampoInvalido> campos = ex.getConstraintViolations().stream()
+                .map(v -> new CampoInvalido(v.getPropertyPath().toString(), v.getMessage()))
+                .toList();
+        problema.setProperty("campos", campos);
+        return problema;
+    }
+
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
             HttpHeaders headers, HttpStatusCode status, WebRequest request) {
@@ -38,6 +52,14 @@ public class ManejadorErrores extends ResponseEntityExceptionHandler {
                 .toList();
         problema.setProperty("campos", campos);
         return handleExceptionInternal(ex, problema, headers, status, request);
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleMaxUploadSizeExceededException(MaxUploadSizeExceededException ex,
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST, "El archivo supera el tamaño máximo permitido.");
+        return handleExceptionInternal(ex, problema, headers, HttpStatus.BAD_REQUEST, request);
     }
 
     static HttpStatus estadoDe(ErrorDominio.Tipo tipo) {

@@ -3,6 +3,9 @@ package com.groseritas.publicaciones_service.dominio.publicacion;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -33,28 +36,43 @@ public class Publicacion {
     @Column(name = "fecha_creacion", nullable = false)
     private LocalDateTime fechaCreacion;
 
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "publicacion_imagenes", joinColumns = @JoinColumn(name = "publicacion_id"))
+    @OrderColumn(name = "orden")
+    @Column(name = "clave_objeto", nullable = false, length = 255)
+    private List<String> clavesImagenes = new ArrayList<>();
+
     protected Publicacion() {
         // Requerido por JPA
     }
 
-    private Publicacion(String titulo, String cuerpo, Categoria categoria, UUID autorId) {
+    private Publicacion(String titulo, String cuerpo, Categoria categoria, UUID autorId, List<String> clavesImagenes) {
         validarCampos(titulo, cuerpo, categoria);
         if (autorId == null) {
             throw new IllegalArgumentException("El autor de la publicación es obligatorio.");
         }
+        List<String> clavesNormalizadas = validarClavesImagenes(clavesImagenes);
 
         this.titulo = titulo.strip();
         this.cuerpo = cuerpo.strip();
         this.categoria = categoria;
         this.autorId = autorId;
         this.estado = EstadoPublicacion.VISIBLE;
-        // PostgreSQL guarda microsegundos: con más precisión, la fecha que viaja en el cursor de la
-        // cartelera (HU-04) no sería igual a la guardada y se podrían repetir publicaciones.
         this.fechaCreacion = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);
+        this.clavesImagenes = new ArrayList<>(clavesNormalizadas);
     }
 
     public static Publicacion crear(String titulo, String cuerpo, Categoria categoria, UUID autorId) {
-        return new Publicacion(titulo, cuerpo, categoria, autorId);
+        return new Publicacion(titulo, cuerpo, categoria, autorId, List.of());
+    }
+
+    public static Publicacion crear(
+            String titulo,
+            String cuerpo,
+            Categoria categoria,
+            UUID autorId,
+            List<String> clavesImagenes) {
+        return new Publicacion(titulo, cuerpo, categoria, autorId, clavesImagenes);
     }
 
     public void editar(String nuevoTitulo, String nuevoCuerpo, Categoria nuevaCategoria) {
@@ -66,6 +84,23 @@ public class Publicacion {
 
     public boolean perteneceA(UUID usuarioId) {
         return usuarioId != null && this.autorId.equals(usuarioId);
+    }
+
+    private static List<String> validarClavesImagenes(List<String> clavesImagenes) {
+        if (clavesImagenes == null || clavesImagenes.isEmpty()) {
+            return List.of();
+        }
+        if (clavesImagenes.size() > ValidadorImagen.MAX_IMAGENES) {
+            throw new LimiteImagenesException(ValidadorImagen.MAX_IMAGENES);
+        }
+        List<String> limpias = new ArrayList<>(clavesImagenes.size());
+        for (String clave : clavesImagenes) {
+            if (clave == null || clave.isBlank()) {
+                throw new ImagenInvalidaException("La clave de objeto de la imagen no puede estar vacía.");
+            }
+            limpias.add(clave.strip());
+        }
+        return List.copyOf(limpias);
     }
 
     private static void validarCampos(String titulo, String cuerpo, Categoria categoria) {
@@ -80,10 +115,6 @@ public class Publicacion {
         }
     }
 
-    /**
-     * ¿La escribió este usuario? Compara con el {@code sub} del token, nunca con un id que venga
-     * en la petición (RQ-01).
-     */
     public boolean esDe(String sub) {
         return sub != null && autorId.toString().equalsIgnoreCase(sub.strip());
     }
@@ -114,5 +145,9 @@ public class Publicacion {
 
     public LocalDateTime getFechaCreacion() {
         return fechaCreacion;
+    }
+
+    public List<String> getClavesImagenes() {
+        return Collections.unmodifiableList(clavesImagenes);
     }
 }
