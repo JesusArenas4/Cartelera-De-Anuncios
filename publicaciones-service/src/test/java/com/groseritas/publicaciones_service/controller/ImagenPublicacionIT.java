@@ -27,6 +27,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.testcontainers.containers.MinIOContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.utility.DockerImageName;
 
 import com.groseritas.publicaciones_service.aplicacion.VerificadorRestriccion;
 import com.groseritas.publicaciones_service.dto.CrearPublicacionRequest;
@@ -50,7 +51,9 @@ class ImagenPublicacionIT {
     private static final byte[] PNG = {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x01, 0x02};
 
     @Container
-    static final MinIOContainer minio = new MinIOContainer("minio/minio:RELEASE.2024-11-07T00-52-20Z");
+    // minio/minio ya no se publica en Docker Hub: el fork de pgsty es compatible (mismo binario y API).
+    static final MinIOContainer minio = new MinIOContainer(
+            DockerImageName.parse("pgsty/minio:RELEASE.2026-08-04T00-00-00Z").asCompatibleSubstituteFor("minio/minio"));
 
     @DynamicPropertySource
     static void configurarMinio(DynamicPropertyRegistry registry) {

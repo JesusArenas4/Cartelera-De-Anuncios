@@ -21,6 +21,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.containers.MinIOContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.utility.DockerImageName;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.HeadBucketRequest;
@@ -40,7 +41,9 @@ class AlmacenImagenesIT {
     private static final String BUCKET = "publicaciones-imagenes-it";
 
     @Container
-    static final MinIOContainer minio = new MinIOContainer("minio/minio:RELEASE.2024-11-07T00-52-20Z");
+    // minio/minio ya no se publica en Docker Hub: el fork de pgsty es compatible (mismo binario y API).
+    static final MinIOContainer minio = new MinIOContainer(
+            DockerImageName.parse("pgsty/minio:RELEASE.2026-08-04T00-00-00Z").asCompatibleSubstituteFor("minio/minio"));
 
     @DynamicPropertySource
     static void configurarMinio(DynamicPropertyRegistry registry) {
