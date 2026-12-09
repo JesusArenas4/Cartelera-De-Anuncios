@@ -25,3 +25,6 @@ replay_pid*
 
 # Registro de rechazos 401/403 (CACM-51) al correr los servicios en local
 logs/
+
+# Configuración local del editor (VS Code): cada quien usa la suya.
+.vscode/
