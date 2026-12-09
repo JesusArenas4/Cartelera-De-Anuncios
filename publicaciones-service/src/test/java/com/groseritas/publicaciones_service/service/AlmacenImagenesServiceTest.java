@@ -10,14 +10,19 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockMultipartFile;
+import software.amazon.awssdk.core.ResponseBytes;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectResponse;
+import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectResponse;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -42,6 +47,27 @@ class AlmacenImagenesServiceTest {
                 false
         );
         servicio = new AlmacenImagenesService(s3Client, new ValidadorImagen(5 * 1024 * 1024), props);
+    }
+
+    @Test
+    void leeLosBytesYElTipoGuardadoDeUnaImagen() {
+        byte[] bytes = {(byte) 0x89, 0x50, 0x4E, 0x47};
+        when(s3Client.getObjectAsBytes(any(GetObjectRequest.class))).thenReturn(ResponseBytes.fromByteArray(
+                GetObjectResponse.builder().contentType("image/png").build(), bytes));
+
+        Optional<AlmacenImagenesService.ImagenAlmacenada> imagen = servicio.leer("publicaciones/x.png");
+
+        assertTrue(imagen.isPresent());
+        assertArrayEquals(bytes, imagen.get().contenido());
+        assertEquals("image/png", imagen.get().tipoContenido());
+    }
+
+    @Test
+    void leerUnObjetoQueYaNoExisteDevuelveVacio() {
+        when(s3Client.getObjectAsBytes(any(GetObjectRequest.class)))
+                .thenThrow(NoSuchKeyException.builder().message("no existe").build());
+
+        assertTrue(servicio.leer("publicaciones/borrada.png").isEmpty());
     }
 
     @Test

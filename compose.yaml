@@ -49,12 +49,13 @@ services:
       retries: 5
 
   minio:
-    image: minio/minio:RELEASE.2024-11-07T00-52-20Z
+    # minio/minio y minio/mc ya no se publican en Docker Hub; pgsty mantiene un fork compatible.
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
     container_name: minio-storage
     command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: \${MINIO_ACCESS_KEY:-minioadmin}
-      MINIO_ROOT_PASSWORD: \${MINIO_SECRET_KEY:-minioadmin}
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
     ports:
       - "9000:9000"
       - "9001:9001"
@@ -67,18 +68,18 @@ services:
       retries: 5
 
   minio-init:
-    image: minio/mc:RELEASE.2024-11-05T11-29-45Z
+    image: pgsty/mc:RELEASE.2026-12-07T07-00-00Z
     container_name: minio-init
     depends_on:
       minio:
         condition: service_healthy
     environment:
-      MINIO_ACCESS_KEY: \${MINIO_ACCESS_KEY:-minioadmin}
-      MINIO_SECRET_KEY: \${MINIO_SECRET_KEY:-minioadmin}
-      MINIO_BUCKET: \${MINIO_BUCKET:-publicaciones-imagenes}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+      MINIO_BUCKET: ${MINIO_BUCKET:-publicaciones-imagenes}
     entrypoint: >
       /bin/sh -c "
-      mc alias set local http://minio:9000 $$MINIO_ACCESS_KEY$$MINIO_SECRET_KEY &&
+      mc alias set local http://minio:9000 $$MINIO_ACCESS_KEY $$MINIO_SECRET_KEY &&
       mc mb --ignore-existing local/$$MINIO_BUCKET && mc anonymous set none local/$$MINIO_BUCKET
       "
 
@@ -94,6 +95,8 @@ services:
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: postgres
       SPRING_RABBITMQ_HOST: rabbitmq
+      # Las claves se descargan por la red interna; el emisor esperado sigue siendo
+      # http://localhost:8180/realms/cartelera, que es el que firma los tokens del navegador.
       KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/cartelera/protocol/openid-connect/certs
     depends_on:
       moderacion-db:
@@ -114,12 +117,16 @@ services:
       SPRING_DATASOURCE_PASSWORD: postgres
       SPRING_RABBITMQ_HOST: rabbitmq
       MODERACION_SERVICE_URL: http://moderacion-service:8081
+      # Las claves se descargan por la red interna; el emisor esperado sigue siendo
+      # http://localhost:8180/realms/cartelera, que es el que firma los tokens del navegador.
       KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/cartelera/protocol/openid-connect/certs
       MINIO_ENDPOINT: http://minio:9000
-      MINIO_ACCESS_KEY: \${MINIO_ACCESS_KEY:-minioadmin}
-      MINIO_SECRET_KEY: \${MINIO_SECRET_KEY:-minioadmin}
-      MINIO_BUCKET: \${MINIO_BUCKET:-publicaciones-imagenes}
-      SPRING_PROFILES_ACTIVE: \${PUBLICACIONES_PERFILES:-dev,siembra}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+      MINIO_BUCKET: ${MINIO_BUCKET:-publicaciones-imagenes}
+      # "siembra" carga 5.000 publicaciones y 20.000 comentarios de prueba (CACM-22).
+      # Para levantar sin ellos: PUBLICACIONES_PERFILES=dev docker compose up
+      SPRING_PROFILES_ACTIVE: ${PUBLICACIONES_PERFILES:-dev,siembra}
     depends_on:
       publicaciones-db:
         condition: service_healthy
@@ -142,13 +149,14 @@ services:
     volumes:
       - ./keycloak/import:/opt/keycloak/data/import:ro
 
+  # Cliente Angular servido por nginx; reenvía /api/* a los dos servicios.
   frontend:
     build: ./frontend
     environment:
-      PUBLICACIONES_URL: \${PUBLICACIONES_URL:-http://publicaciones-service:8080}
-      MODERACION_URL: \${MODERACION_URL:-http://moderacion-service:8081}
+      PUBLICACIONES_URL: ${PUBLICACIONES_URL:-http://publicaciones-service:8080}
+      MODERACION_URL: ${MODERACION_URL:-http://moderacion-service:8081}
     ports:
-      - "\${FRONTEND_PORT:-4200}:80"
+      - "${FRONTEND_PORT:-4200}:80"
     depends_on:
       - publicaciones-service
       - moderacion-service

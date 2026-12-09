@@ -14,10 +14,12 @@ import { AuthStore } from '../../core/auth/auth.store';
 import { Publicacion, PublicacionesApi } from '../../core/api/publicaciones.api';
 import { CarteleraStore } from '../../core/estado/cartelera.store';
 import { FormularioComentario } from './formulario-comentario';
+import { GaleriaImagenes } from './galeria-imagenes';
 import { ListaComentarios } from './lista-comentarios';
 
 /**
- * Detalle de una publicación (HU-11). El id llega de la ruta /publicaciones/:id.
+ * Detalle de una publicación (HU-11), con la galería de sus imágenes si tiene (HU-10). El id
+ * llega de la ruta /publicaciones/:id.
  *
  * Un 404 se muestra como "no disponible" sin distinguir si no existe o fue ocultada: el
  * servicio tampoco lo distingue (RQ-01).
@@ -27,7 +29,7 @@ import { ListaComentarios } from './lista-comentarios';
  */
 @Component({
   selector: 'app-detalle-publicacion-page',
-  imports: [DatePipe, RouterLink, FormularioComentario, ListaComentarios],
+  imports: [DatePipe, RouterLink, FormularioComentario, GaleriaImagenes, ListaComentarios],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <p><a routerLink="/cartelera">← Volver a la cartelera</a></p>
@@ -44,6 +46,9 @@ import { ListaComentarios } from './lista-comentarios';
           <small>{{ pub.categoria }} · {{ pub.fechaCreacion | date: 'medium' }}</small>
         </p>
         <p class="cuerpo">{{ pub.cuerpo }}</p>
+        @if (pub.imagenes?.length) {
+          <app-galeria-imagenes [publicacionId]="pub.id" [cantidad]="pub.imagenes?.length ?? 0" />
+        }
         @if (esPropia()) {
           <div class="acciones">
             @if (confirmando()) {

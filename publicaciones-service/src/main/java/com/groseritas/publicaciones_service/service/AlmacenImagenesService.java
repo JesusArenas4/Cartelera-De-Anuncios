@@ -8,18 +8,23 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import software.amazon.awssdk.core.ResponseBytes;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.CreateBucketRequest;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.model.HeadBucketRequest;
 import software.amazon.awssdk.services.s3.model.NoSuchBucketException;
+import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -97,6 +102,29 @@ public class AlmacenImagenesService {
                 log.warn("No se pudo limpiar el objeto huérfano '{}' en S3: {}", clave, ex.getMessage());
             }
         }
+    }
+
+    /**
+     * Los bytes y el tipo de una imagen guardada (HU-10), o vacío si el objeto ya no existe.
+     * El tipo es el que se guardó al subirla, después de validar los magic bytes (HU-09).
+     */
+    public Optional<ImagenAlmacenada> leer(String clave) {
+        try {
+            ResponseBytes<GetObjectResponse> objeto = s3Client.getObjectAsBytes(GetObjectRequest.builder()
+                    .bucket(bucket)
+                    .key(clave)
+                    .build());
+            String tipo = objeto.response().contentType();
+            return Optional.of(new ImagenAlmacenada(objeto.asByteArray(),
+                    tipo == null || tipo.isBlank() ? "application/octet-stream" : tipo));
+        } catch (NoSuchKeyException e) {
+            log.warn("La imagen con clave '{}' está en la base de datos pero no en S3.", clave);
+            return Optional.empty();
+        }
+    }
+
+    /** Una imagen leída del almacenamiento: su contenido y su tipo MIME. */
+    public record ImagenAlmacenada(byte[] contenido, String tipoContenido) {
     }
 
     private void subirUna(ImagenValidada imagen, String clave) {
