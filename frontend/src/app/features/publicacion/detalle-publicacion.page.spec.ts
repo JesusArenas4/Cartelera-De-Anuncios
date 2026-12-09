@@ -64,6 +64,54 @@ describe('DetallePublicacionPage', () => {
     expect(host.textContent).not.toContain('Cargando…');
   });
 
+  it('con imágenes muestra la galería y pide cada una por su posición (HU-10)', async () => {
+    const { fixture, host } = crear('7');
+    backend.expectOne('/api/publicaciones/7').flush({
+      id: 7,
+      titulo: 'Bicicleta',
+      cuerpo: 'De ruta',
+      categoria: 'GENERAL',
+      autorId: 'otro',
+      estado: 'VISIBLE',
+      fechaCreacion: '2026-12-01T08:30:00',
+      imagenes: ['publicaciones/a.jpg', 'publicaciones/b.png'],
+    });
+    await fixture.whenStable();
+
+    expect(host.querySelector('app-galeria-imagenes')).not.toBeNull();
+    backend
+      .expectOne('/api/publicaciones/7/imagenes/0')
+      .flush(null, { status: 404, statusText: 'Not Found' });
+    backend
+      .expectOne('/api/publicaciones/7/imagenes/1')
+      .flush(null, { status: 404, statusText: 'Not Found' });
+    backend
+      .expectOne('/api/publicaciones/7/comentarios')
+      .flush({ elementos: [], siguienteCursor: null });
+    await fixture.whenStable();
+  });
+
+  it('sin imágenes no muestra la galería ni pide nada más', async () => {
+    const { fixture, host } = crear('8');
+    backend.expectOne('/api/publicaciones/8').flush({
+      id: 8,
+      titulo: 'Sin fotos',
+      cuerpo: 'Solo texto',
+      categoria: 'GENERAL',
+      autorId: 'otro',
+      estado: 'VISIBLE',
+      fechaCreacion: '2026-12-01T08:30:00',
+      imagenes: [],
+    });
+    await fixture.whenStable();
+    backend
+      .expectOne('/api/publicaciones/8/comentarios')
+      .flush({ elementos: [], siguienteCursor: null });
+    await fixture.whenStable();
+
+    expect(host.querySelector('app-galeria-imagenes')).toBeNull();
+  });
+
   it('con 404 dice que no está disponible, sin distinguir si fue ocultada', async () => {
     const { fixture, host } = crear('9');
 
@@ -138,13 +186,15 @@ describe('DetallePublicacionPage', () => {
     area.value = '¿Sigue disponible?';
     area.dispatchEvent(new Event('input'));
     host.querySelector('app-formulario-comentario form')!.dispatchEvent(new Event('submit'));
-    backend.expectOne((r) => r.method === 'POST').flush({
-      id: 1,
-      publicacionId: 7,
-      autorId: 'a-1',
-      texto: '¿Sigue disponible?',
-      fechaCreacion: '2026-12-03T10:00:00',
-    });
+    backend
+      .expectOne((r) => r.method === 'POST')
+      .flush({
+        id: 1,
+        publicacionId: 7,
+        autorId: 'a-1',
+        texto: '¿Sigue disponible?',
+        fechaCreacion: '2026-12-03T10:00:00',
+      });
     await fixture.whenStable();
 
     expect(host.querySelector('[aria-label="Comentarios"]')?.textContent).toContain(
@@ -197,7 +247,9 @@ describe('DetallePublicacionPage', () => {
     }
 
     function boton(host: HTMLElement, texto: string): HTMLButtonElement | undefined {
-      return Array.from(host.querySelectorAll('button')).find((b) => b.textContent?.includes(texto));
+      return Array.from(host.querySelectorAll('button')).find((b) =>
+        b.textContent?.includes(texto),
+      );
     }
 
     it('el autor de la publicación la elimina después de confirmar y vuelve a la cartelera', async () => {

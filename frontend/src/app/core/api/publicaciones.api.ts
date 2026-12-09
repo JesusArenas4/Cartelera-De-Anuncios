@@ -93,10 +93,22 @@ export class PublicacionesApi {
     return this.http.get<Publicacion>(`${this.base}/${encodeURIComponent(id)}`);
   }
 
+  /**
+   * Una imagen de una publicación visible, por su posición (HU-10). Como blob y por HttpClient
+   * para que viaje el token; una oculta, inexistente o sin esa imagen responde 404.
+   */
+  imagen(publicacionId: number, indice: number): Observable<Blob> {
+    return this.http.get(`${this.base}/${publicacionId}/imagenes/${indice}`, {
+      responseType: 'blob',
+    });
+  }
+
   comentarios(publicacionId: number, cursor: string | null = null): Observable<Pagina<Comentario>> {
     let params = new HttpParams();
     if (cursor) params = params.set('cursor', cursor);
-    return this.http.get<Pagina<Comentario>>(`${this.base}/${publicacionId}/comentarios`, { params });
+    return this.http.get<Pagina<Comentario>>(`${this.base}/${publicacionId}/comentarios`, {
+      params,
+    });
   }
 
   comentar(publicacionId: number, texto: string): Observable<Comentario> {
