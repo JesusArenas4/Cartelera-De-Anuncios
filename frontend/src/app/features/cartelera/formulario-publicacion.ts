@@ -1,10 +1,19 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ErrorApi, ProblemDetail } from '../../core/api/problema-api';
 import {
   CATEGORIAS_PUBLICACION,
   CategoriaPublicacion,
+  MAX_IMAGENES_PUBLICACION,
   PublicacionesApi,
+  TAMANO_MAXIMO_IMAGEN_BYTES,
 } from '../../core/api/publicaciones.api';
 import { CarteleraStore } from '../../core/estado/cartelera.store';
 
@@ -16,9 +25,20 @@ interface CampoInvalido {
 interface RestriccionVigente {
   readonly motivo: string | null;
   readonly finIso: string;
-  /** Fecha y hora de fin en hora de Colombia, como la lee una persona. */
   readonly fin: string;
 }
+
+export interface ImagenSeleccionada {
+  readonly archivo: File;
+  readonly urlPrevia: string;
+}
+
+const TIPOS_IMAGEN_PERMITIDOS = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+]);
 
 const FECHA_FIN = new Intl.DateTimeFormat('es-CO', {
   dateStyle: 'long',
@@ -66,6 +86,39 @@ const FECHA_FIN = new Intl.DateTimeFormat('es-CO', {
           }
         </div>
 
+        <div>
+          <label for="pub-imagenes">Imágenes (opcional, máximo {{ maxImagenes }})</label>
+          <input
+            id="pub-imagenes"
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            multiple
+            [disabled]="imagenes().length >= maxImagenes || enviando()"
+            (change)="alSeleccionarImagenes($event)"
+          />
+          <small>Formatos JPEG, PNG, WEBP o GIF (hasta 5 MB cada una).</small>
+          @if (errorImagenes(); as msgImagen) {
+            <small role="alert">{{ msgImagen }}</small>
+          }
+
+          @if (imagenes().length > 0) {
+            <ul aria-label="Vista previa de imágenes seleccionadas">
+              @for (item of imagenes(); track item.urlPrevia; let idx = $index) {
+                <li>
+                  <img
+                    [src]="item.urlPrevia"
+                    [alt]="'Vista previa de ' + item.archivo.name"
+                    width="96"
+                    height="96"
+                  />
+                  <span>{{ item.archivo.name }}</span>
+                  <button type="button" (click)="quitarImagen(idx)">Quitar</button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+
         <button type="submit" [disabled]="enviando()">
           {{ enviando() ? 'Publicando…' : 'Publicar' }}
         </button>
@@ -104,11 +157,15 @@ export class FormularioPublicacion {
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly api = inject(PublicacionesApi);
   private readonly store = inject(CarteleraStore);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly categorias = CATEGORIAS_PUBLICACION;
+  protected readonly maxImagenes = MAX_IMAGENES_PUBLICACION;
   protected readonly enviando = signal(false);
   protected readonly error = signal<ProblemDetail | null>(null);
+  protected readonly errorImagenes = signal<string | null>(null);
   protected readonly publicado = signal(false);
+  protected readonly imagenes = signal<readonly ImagenSeleccionada[]>([]);
 
   protected readonly formulario = this.fb.group({
     titulo: ['', [Validators.required, Validators.maxLength(150)]],
@@ -116,11 +173,10 @@ export class FormularioPublicacion {
     cuerpo: ['', [Validators.required]],
   });
 
-  /**
-   * HU-06: publicaciones-service responde 403 con `motivo` y `fin` (instante ISO-8601) cuando el
-   * autor está restringido. Se muestran los dos para que sepa hasta cuándo no puede publicar.
-   * Cualquier otro 403 (sin `fin`) se muestra como un error normal.
-   */
+  constructor() {
+    this.destroyRef.onDestroy(() => this.limpiarImagenes());
+  }
+
   protected readonly restriccion = computed<RestriccionVigente | null>(() => {
     const problema = this.error();
     const fin = problema?.['fin'];
@@ -150,6 +206,57 @@ export class FormularioPublicacion {
     return control.invalid || control.value.trim().length === 0;
   }
 
+  protected alSeleccionarImagenes(evento: Event): void {
+    const input = evento.target as HTMLInputElement;
+    const seleccionados = Array.from(input.files ?? []);
+    input.value = '';
+    this.errorImagenes.set(null);
+
+    if (seleccionados.length === 0) {
+      return;
+    }
+
+    const actuales = this.imagenes();
+    if (actuales.length + seleccionados.length > MAX_IMAGENES_PUBLICACION) {
+      this.errorImagenes.set(
+        `Solo puedes adjuntar hasta ${MAX_IMAGENES_PUBLICACION} imágenes por publicación.`,
+      );
+      return;
+    }
+
+    const nuevas: ImagenSeleccionada[] = [];
+    for (const archivo of seleccionados) {
+      if (!TIPOS_IMAGEN_PERMITIDOS.has(archivo.type)) {
+        this.revocarUrls(nuevas);
+        this.errorImagenes.set(
+          'Formato no permitido. Usa únicamente imágenes JPEG, PNG, WEBP o GIF.',
+        );
+        return;
+      }
+      if (archivo.size === 0 || archivo.size > TAMANO_MAXIMO_IMAGEN_BYTES) {
+        this.revocarUrls(nuevas);
+        this.errorImagenes.set('Cada imagen debe pesar más de 0 bytes y como máximo 5 MB.');
+        return;
+      }
+      nuevas.push({
+        archivo,
+        urlPrevia: URL.createObjectURL(archivo),
+      });
+    }
+
+    this.imagenes.set([...actuales, ...nuevas]);
+  }
+
+  protected quitarImagen(indice: number): void {
+    this.errorImagenes.set(null);
+    const actuales = this.imagenes();
+    const eliminada = actuales[indice];
+    if (eliminada) {
+      URL.revokeObjectURL(eliminada.urlPrevia);
+    }
+    this.imagenes.set(actuales.filter((_, i) => i !== indice));
+  }
+
   protected enviar(): void {
     this.formulario.markAllAsTouched();
     this.publicado.set(false);
@@ -160,17 +267,22 @@ export class FormularioPublicacion {
     }
 
     const { titulo, cuerpo, categoria } = this.formulario.getRawValue();
+    const archivos = this.imagenes().map((item) => item.archivo);
     this.enviando.set(true);
 
     this.api
-      .crear({
-        titulo: titulo.trim(),
-        cuerpo: cuerpo.trim(),
-        categoria,
-      })
+      .crear(
+        {
+          titulo: titulo.trim(),
+          cuerpo: cuerpo.trim(),
+          categoria,
+        },
+        archivos,
+      )
       .subscribe({
         next: (creada) => {
           this.store.agregar(creada);
+          this.limpiarImagenes();
           this.formulario.reset({
             titulo: '',
             categoria: 'GENERAL',
@@ -186,5 +298,17 @@ export class FormularioPublicacion {
           this.enviando.set(false);
         },
       });
+  }
+
+  private limpiarImagenes(): void {
+    this.revocarUrls(this.imagenes());
+    this.imagenes.set([]);
+    this.errorImagenes.set(null);
+  }
+
+  private revocarUrls(items: readonly ImagenSeleccionada[]): void {
+    for (const item of items) {
+      URL.revokeObjectURL(item.urlPrevia);
+    }
   }
 }

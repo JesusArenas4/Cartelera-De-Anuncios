@@ -2,6 +2,7 @@ package com.groseritas.publicaciones_service.dto;
 
 import com.groseritas.publicaciones_service.dominio.publicacion.Publicacion;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 public record PublicacionResponse(
@@ -11,7 +12,8 @@ public record PublicacionResponse(
         String categoria,
         UUID autorId,
         String estado,
-        LocalDateTime fechaCreacion
+        LocalDateTime fechaCreacion,
+        List<String> imagenes
 ) {
     public static PublicacionResponse desde(Publicacion p) {
         return new PublicacionResponse(
@@ -21,7 +23,8 @@ public record PublicacionResponse(
                 p.getCategoria().name(),
                 p.getAutorId(),
                 p.getEstado().name(),
-                p.getFechaCreacion()
+                p.getFechaCreacion(),
+                p.getClavesImagenes()
         );
     }
 }
