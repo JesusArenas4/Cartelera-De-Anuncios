@@ -28,6 +28,16 @@ jobs:
     env:
       # Perfil con H2: las pruebas no necesitan PostgreSQL.
       SPRING_PROFILES_ACTIVE: test
+      # Maven Central responde 429 (Too Many Requests) a los runners de GitHub cuando
+      # descargan mucho a la vez. Estos parámetros hacen que Maven reintente con espera
+      # en vez de fallar al primer 429/503.
+      MAVEN_ARGS: >-
+        -ntp
+        -Daether.connector.http.retryHandler.count=8
+        -Daether.connector.http.retryHandler.interval=10000
+        -Daether.connector.http.retryHandler.intervalMax=120000
+        -Daether.connector.http.retryHandler.serviceUnavailable=429,503
+        -Daether.connector.http.connectionMaxTtl=25
     steps:
       - uses: actions/checkout@v4
 
@@ -35,7 +45,28 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-          cache: maven
+
+      # Caché propia por servicio con restore-keys: si cambia el pom se reutiliza la
+      # caché anterior y solo se descargan las dependencias nuevas (setup-java no hace eso).
+      - name: Caché de Maven
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ matrix.servicio }}-${{ hashFiles(format('{0}/pom.xml', matrix.servicio)) }}
+          restore-keys: |
+            maven-${{ matrix.servicio }}-
+            maven-
+
+      # Descarga dependencias y plugins aparte, con reintentos, para que un 429
+      # pasajero no tumbe el build. Si falla las tres veces, verify mostrará el error real.
+      - name: Descargar dependencias
+        run: |
+          for intento in 1 2 3; do
+            mvn -B dependency:go-offline && exit 0
+            echo "Intento $intento falló (posible 429 de Maven Central); reintentando en $((intento * 30)) s..."
+            sleep $((intento * 30))
+          done
+          echo "::warning::No se pudieron descargar todas las dependencias por adelantado."
 
       # verify corre las pruebas y exige 70 % de instrucciones cubiertas en dominio
       - name: Compilar y probar
