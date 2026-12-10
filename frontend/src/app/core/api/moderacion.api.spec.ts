@@ -53,4 +53,55 @@ describe('ModeracionApi', () => {
     expect(await respuesta).toEqual({ id: 7 });
     backend.verify();
   });
+
+  it('lista las reglas de marcado', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const api = TestBed.inject(ModeracionApi);
+    const backend = TestBed.inject(HttpTestingController);
+
+    const respuesta = firstValueFrom(api.reglas());
+    const peticion = backend.expectOne('/api/moderacion/reglas');
+    expect(peticion.request.method).toBe('GET');
+    const reglas = [{ id: 'R-001', termino: 'estafa', categoriaSenal: 'fraude', activa: true }];
+    peticion.flush(reglas);
+
+    expect(await respuesta).toEqual(reglas);
+    backend.verify();
+  });
+
+  it('agrega una regla con su término y categoría', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const api = TestBed.inject(ModeracionApi);
+    const backend = TestBed.inject(HttpTestingController);
+
+    const respuesta = firstValueFrom(api.agregarRegla('ganga', 'spam'));
+    const peticion = backend.expectOne('/api/moderacion/reglas');
+    expect(peticion.request.method).toBe('POST');
+    expect(peticion.request.body).toEqual({ termino: 'ganga', categoriaSenal: 'spam' });
+    const creada = { id: 'R-1A2B3C4D', termino: 'ganga', categoriaSenal: 'spam', activa: true };
+    peticion.flush(creada);
+
+    expect(await respuesta).toEqual(creada);
+    backend.verify();
+  });
+
+  it('desactiva una regla con el id codificado en la ruta', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const api = TestBed.inject(ModeracionApi);
+    const backend = TestBed.inject(HttpTestingController);
+
+    const respuesta = firstValueFrom(api.desactivarRegla('R/1'));
+    const peticion = backend.expectOne('/api/moderacion/reglas/R%2F1/desactivacion');
+    expect(peticion.request.method).toBe('POST');
+    peticion.flush({ id: 'R/1', termino: 'x', categoriaSenal: 'spam', activa: false });
+
+    expect((await respuesta).activa).toBe(false);
+    backend.verify();
+  });
 });

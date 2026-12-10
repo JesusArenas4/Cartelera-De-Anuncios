@@ -32,5 +32,11 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/moderacion/detalle-caso.page').then((m) => m.DetalleCasoPage),
   },
+  {
+    path: 'moderacion/reglas',
+    title: 'Reglas de marcado',
+    canActivate: [soloModerador],
+    loadComponent: () => import('./features/moderacion/reglas.page').then((m) => m.ReglasPage),
+  },
   { path: '**', redirectTo: inicioSegunRol },
 ];

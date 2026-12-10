@@ -66,6 +66,18 @@ export interface ColaCasos {
   readonly hayMas: boolean;
 }
 
+/** Una regla de marcado (HU-23). El término llega normalizado: minúsculas y sin tildes. */
+export interface ReglaMarcado {
+  readonly id: string;
+  readonly termino: string;
+  readonly categoriaSenal: string;
+  readonly activa: boolean;
+}
+
+/** Largos máximos que acepta POST /api/reglas (los de las columnas de la tabla). */
+export const LARGO_MAXIMO_TERMINO = 100;
+export const LARGO_MAXIMO_CATEGORIA = 30;
+
 /**
  * Cliente de moderacion-service. El prefijo /api/moderacion lo resuelve el proxy (desarrollo)
  * o nginx (contenedor), que lo reescriben a /api en el puerto 8081.
@@ -91,5 +103,23 @@ export class ModeracionApi {
   /** La evidencia completa de un caso; solo el moderador (HU-16). */
   detalleCaso(id: number): Observable<DetalleCaso> {
     return this.http.get<DetalleCaso>(`${this.base}/casos/${id}`);
+  }
+
+  /** Todas las reglas de marcado, activas e inactivas; solo el moderador (HU-23). */
+  reglas(): Observable<ReglaMarcado[]> {
+    return this.http.get<ReglaMarcado[]>(`${this.base}/reglas`);
+  }
+
+  /** Agrega una regla activa; responde 409 si ya hay una activa con ese término (HU-23). */
+  agregarRegla(termino: string, categoriaSenal: string): Observable<ReglaMarcado> {
+    return this.http.post<ReglaMarcado>(`${this.base}/reglas`, { termino, categoriaSenal });
+  }
+
+  /** Desactiva una regla; los casos ya creados conservan su evidencia (HU-23). */
+  desactivarRegla(id: string): Observable<ReglaMarcado> {
+    return this.http.post<ReglaMarcado>(
+      `${this.base}/reglas/${encodeURIComponent(id)}/desactivacion`,
+      null,
+    );
   }
 }

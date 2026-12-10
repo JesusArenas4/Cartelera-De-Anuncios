@@ -8,6 +8,7 @@ import { AuthStore } from './core/auth/auth.store';
 import { KeycloakDePrueba, proveerKeycloak } from './core/auth/sesion-de-prueba';
 import { CarteleraPage } from './features/cartelera/cartelera.page';
 import { ModeracionPage } from './features/moderacion/moderacion.page';
+import { ReglasPage } from './features/moderacion/reglas.page';
 
 describe('App', () => {
   async function iniciarComo(keycloak: KeycloakDePrueba): Promise<HTMLElement> {
@@ -73,5 +74,9 @@ describe('App', () => {
     expect(await cartelera?.loadComponent?.()).toBe(CarteleraPage);
     expect(await moderacion?.loadComponent?.()).toBe(ModeracionPage);
     expect(await router.navigateByUrl('/moderacion')).toBe(true);
+
+    const reglas = routes.find((r) => r.path === 'moderacion/reglas');
+    expect(await reglas?.loadComponent?.()).toBe(ReglasPage);
+    expect(reglas?.canActivate).toEqual(moderacion?.canActivate);
   });
 });
