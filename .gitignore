@@ -25,3 +25,6 @@ replay_pid*
 
 # Registro de rechazos 401/403 (CACM-51) al correr los servicios en local
 logs/
+
+# Variables locales del compose (ver .env.example)
+.env
