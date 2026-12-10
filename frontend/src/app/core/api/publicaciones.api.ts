@@ -41,6 +41,8 @@ export interface EditarPublicacionRequest {
   readonly titulo: string;
   readonly cuerpo: string;
   readonly categoria: CategoriaPublicacion;
+  /** Solo cuando un moderador edita lo ajeno (HU-22). */
+  readonly justificacion?: string;
 }
 
 export interface Publicacion {
@@ -144,7 +146,10 @@ export class PublicacionesApi {
     );
   }
 
-  eliminar(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.base}/${id}`);
+  /** Con `justificacion` es un moderador borrando lo ajeno (HU-22); el dueño la omite. */
+  eliminar(id: number, justificacion?: string): Observable<void> {
+    return justificacion === undefined
+      ? this.http.delete<void>(`${this.base}/${id}`)
+      : this.http.delete<void>(`${this.base}/${id}`, { body: { justificacion } });
   }
 }

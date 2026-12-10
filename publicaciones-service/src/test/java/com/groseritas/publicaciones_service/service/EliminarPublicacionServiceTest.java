@@ -17,12 +17,14 @@ import com.groseritas.publicaciones_service.dominio.publicacion.EstadoPublicacio
 import com.groseritas.publicaciones_service.dominio.publicacion.NoEsPropietarioException;
 import com.groseritas.publicaciones_service.dominio.publicacion.Publicacion;
 import com.groseritas.publicaciones_service.dominio.publicacion.PublicacionNoEncontradaException;
+import com.groseritas.publicaciones_service.repository.IntervencionModeradorRepository;
 import com.groseritas.publicaciones_service.repository.PublicacionRepository;
 
 class EliminarPublicacionServiceTest {
 
     private final PublicacionRepository repositorio = mock(PublicacionRepository.class);
-    private final EliminarPublicacionService servicio = new EliminarPublicacionService(repositorio);
+    private final EliminarPublicacionService servicio = new EliminarPublicacionService(
+            repositorio, new IntervencionModeradorService(mock(IntervencionModeradorRepository.class)));
 
     private final UUID autor = UUID.randomUUID();
     private final Publicacion publicacion = Publicacion.crear("Bicicleta", "Poco uso", Categoria.COMPRA_VENTA, autor);
@@ -31,7 +33,7 @@ class EliminarPublicacionServiceTest {
     void elAutorBorraSuPublicacion() {
         when(repositorio.findByIdAndEstado(7L, EstadoPublicacion.VISIBLE)).thenReturn(Optional.of(publicacion));
 
-        servicio.eliminar(7L, autor.toString());
+        servicio.eliminar(7L, autor.toString(), false, null);
 
         verify(repositorio).delete(publicacion);
     }
@@ -40,7 +42,7 @@ class EliminarPublicacionServiceTest {
     void otroUsuarioNoPuedeBorrarla() {
         when(repositorio.findByIdAndEstado(7L, EstadoPublicacion.VISIBLE)).thenReturn(Optional.of(publicacion));
 
-        assertThatThrownBy(() -> servicio.eliminar(7L, UUID.randomUUID().toString()))
+        assertThatThrownBy(() -> servicio.eliminar(7L, UUID.randomUUID().toString(), false, null))
                 .isInstanceOf(NoEsPropietarioException.class);
         verify(repositorio, never()).delete(any());
     }
@@ -49,7 +51,7 @@ class EliminarPublicacionServiceTest {
     void siNoExisteOEstaOcultaResponde404SinBorrar() {
         when(repositorio.findByIdAndEstado(7L, EstadoPublicacion.VISIBLE)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> servicio.eliminar(7L, autor.toString()))
+        assertThatThrownBy(() -> servicio.eliminar(7L, autor.toString(), false, null))
                 .isInstanceOf(PublicacionNoEncontradaException.class);
         verify(repositorio, never()).delete(any());
     }

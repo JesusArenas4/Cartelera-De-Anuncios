@@ -41,6 +41,9 @@ class PublicacionServiceTest {
     @Mock
     private AlmacenImagenesService almacenImagenes;
 
+    @Mock
+    private IntervencionModeradorService intervenciones;
+
     @InjectMocks
     private PublicacionService publicacionService;
 
