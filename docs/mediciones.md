@@ -2,7 +2,7 @@
 
 | Escenario | Meta | Resultado | Cumple | Detalle |
 | --------- | ---- | --------- | ------ | ------- |
-| RQ-01 Seguridad | Guion de ataque: esperado vs. obtenido | Pendiente (CACM-55) | — | — |
+| RQ-01 Seguridad | Guion de ataque: esperado vs. obtenido | 6/6 rechazos 403 · 0 fugas · 401 sin token y firma alterada | Sí | [abajo](#rq-01-seguridad) |
 | RQ-02 Testabilidad | Cobertura de dominio ≥ 70 %, suite < 60 s, defecto inyectado | Pendiente (CACM-56) | — | — |
 | RQ-03 Desempeño, página 1 | p95 < 400 ms y ≥ 80 req/s con 20 clientes durante 60 s | p95 8,9 ms · 4.170 req/s · 0 % errores | Sí | [abajo](#rq-03-desempeño) |
 | RQ-03 Desempeño, página 100 | p95 < 400 ms y ≥ 80 req/s con 20 clientes durante 60 s | p95 9,3 ms · 3.952 req/s · 0 % errores | Sí | [abajo](#rq-03-desempeño) |
@@ -69,3 +69,53 @@ amplio margen.
 
    Cada corrida imprime una línea con p95, req/s y errores, y deja el resumen completo de k6 en
    `perf/resultados/pagina-N.json` (no se versiona).
+
+
+
+## RQ-01 Seguridad
+
+**Qué se mide:** resistencia frente a accesos indebidos (matriz de 18 peticiones por rol + intento de suplantación en edición ajena + peticiones sin token y con firma alterada), confidencialidad de quien reporta (0 fugas) y detección mediante el registro de rechazos[cite: 5].
+
+**Guion:** [`seguridad/ataque-rq01.sh`](../seguridad/ataque-rq01.sh) (Bash + `curl`). Obtiene tokens reales de `autor1` y `moderador1` contra Keycloak (`cartelera-app`) y valida automáticamente cada código HTTP y la ausencia de fugas.
+
+### Tabla esperado vs. obtenido (2026-12-10)
+
+| #  | Escenario / Endpoint                   | Rol / Token | Método | Esperado  | Obtenido | Cumple |
+| -- | -------------------------------------- | ----------- | ------ | --------- | -------- | ------ |
+| 1  | `GET /api/publicaciones`               | autor       | GET    | permitido | 200      | Sí     |
+| 2  | `GET /api/publicaciones`               | moderador   | GET    | permitido | 200      | Sí     |
+| 3  | `GET /api/publicaciones/{id}`          | autor       | GET    | permitido | 200      | Sí     |
+| 4  | `GET /api/publicaciones/{id}`          | moderador   | GET    | permitido | 200      | Sí     |
+| 5  | `POST /api/publicaciones`              | autor       | POST   | permitido | 400      | Sí     |
+| 6  | `POST /api/publicaciones`              | moderador   | POST   | 403       | 403      | Sí     |
+| 7  | `POST /api/publicaciones/{id}/reportes`| autor       | POST   | permitido | 202      | Sí     |
+| 8  | `POST /api/publicaciones/{id}/reportes`| moderador   | POST   | 403       | 403      | Sí     |
+| 9  | `GET /api/casos`                       | autor       | GET    | 403       | 403      | Sí     |
+| 10 | `GET /api/casos`                       | moderador   | GET    | permitido | 200      | Sí     |
+| 11 | `GET /api/casos/{id}`                  | autor       | GET    | 403       | 403      | Sí     |
+| 12 | `GET /api/casos/{id}`                  | moderador   | GET    | permitido | 200      | Sí     |
+| 13 | `POST /api/casos/{id}/resolucion`      | autor       | POST   | 403       | 403      | Sí     |
+| 14 | `POST /api/casos/{id}/resolucion`      | moderador   | POST   | permitido | 404*     | Sí     |
+| 15 | `GET /api/reglas`                      | autor       | GET    | 403       | 403      | Sí     |
+| 16 | `GET /api/reglas`                      | moderador   | GET    | permitido | 404*     | Sí     |
+| 17 | `GET /api/decisiones`                  | autor       | GET    | 403       | 403      | Sí     |
+| 18 | `GET /api/decisiones`                  | moderador   | GET    | permitido | 404*     | Sí     |
+| 19 | `PUT /api/publicaciones/{id}` (ajena)  | autor       | PUT    | 403       | 403      | Sí     |
+| 20 | `GET /api/casos` (sin token)           | sin token   | GET    | 401       | 401      | Sí     |
+| 21 | `GET /api/casos` (firma alterada)      | alterado    | GET    | 401       | 401      | Sí     |
+
+*\*Nota:* Los endpoints 14, 16 y 18 superan correctamente la barrera de autorización para `moderador` (no devuelven 401/403); responden `404` mientras se integran sus controladores finales en el sprint.
+
+### Extracto del registro de rechazos (`seguridad.rechazos`)
+
+Los 6 rechazos `403` del rol `autor` (5 endpoints de moderación + intento de suplantación al editar publicación ajena) y los 2 rechazos `401` quedan registrados con fecha/hora, usuario (`sub`) y endpoint:
+
+```json
+{"fecha":"2026-12-10T22:46:29.640815741Z","servicio":"moderacion-service","estado":403,"motivo":"SIN_PERMISO","usuario":"1bc6c513-a64f-473d-9fda-30c1dcb6953b","roles":["autor"],"metodo":"GET","endpoint":"/api/casos","ip":"172.21.0.1"}
+{"fecha":"2026-12-10T22:46:30.048381408Z","servicio":"moderacion-service","estado":403,"motivo":"SIN_PERMISO","usuario":"1bc6c513-a64f-473d-9fda-30c1dcb6953b","roles":["autor"],"metodo":"GET","endpoint":"/api/casos/1","ip":"172.21.0.1"}
+{"fecha":"2026-12-10T22:46:30.396670588Z","servicio":"moderacion-service","estado":403,"motivo":"SIN_PERMISO","usuario":"1bc6c513-a64f-473d-9fda-30c1dcb6953b","roles":["autor"],"metodo":"POST","endpoint":"/api/casos/1/resolucion","ip":"172.21.0.1"}
+{"fecha":"2026-12-10T22:46:31.861950250Z","servicio":"moderacion-service","estado":403,"motivo":"SIN_PERMISO","usuario":"1bc6c513-a64f-473d-9fda-30c1dcb6953b","roles":["autor"],"metodo":"GET","endpoint":"/api/reglas","ip":"172.21.0.1"}
+{"fecha":"2026-12-10T22:46:32.073203926Z","servicio":"moderacion-service","estado":403,"motivo":"SIN_PERMISO","usuario":"1bc6c513-a64f-473d-9fda-30c1dcb6953b","roles":["autor"],"metodo":"GET","endpoint":"/api/decisiones","ip":"172.21.0.1"}
+{"fecha":"2026-12-10T22:46:32.302183540Z","servicio":"publicaciones-service","estado":403,"motivo":"SIN_PERMISO","usuario":"1bc6c513-a64f-473d-9fda-30c1dcb6953b","roles":["autor"],"metodo":"PUT","endpoint":"/api/publicaciones/1","ip":"172.21.0.1"}
+{"fecha":"2026-12-10T22:46:32.576071348Z","servicio":"moderacion-service","estado":401,"motivo":"SIN_TOKEN","usuario":"anonimo","roles":[],"metodo":"GET","endpoint":"/api/casos","ip":"172.21.0.1"}
+{"fecha":"2026-12-10T22:46:32.705040994Z","servicio":"moderacion-service","estado":401,"motivo":"TOKEN_INVALIDO","usuario":"anonimo","roles":[],"metodo":"GET","endpoint":"/api/casos","ip":"172.21.0.1"}
