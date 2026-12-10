@@ -56,6 +56,7 @@ class MatrizAutorizacionTest {
                 Arguments.of(HttpMethod.GET, "/api/decisiones", MODERADOR, AUTOR),
                 Arguments.of(HttpMethod.GET, "/api/reglas", MODERADOR, AUTOR),
                 Arguments.of(HttpMethod.POST, "/api/reglas", MODERADOR, AUTOR),
+                Arguments.of(HttpMethod.POST, "/api/reglas/R-NO-EXISTE/desactivacion", MODERADOR, AUTOR),
                 Arguments.of(HttpMethod.GET, "/api/resumen", MODERADOR, AUTOR),
                 Arguments.of(HttpMethod.POST, "/api/restricciones", MODERADOR, AUTOR),
                 Arguments.of(HttpMethod.GET, "/api/endpoint-que-aun-no-existe", MODERADOR, AUTOR));
