@@ -20,4 +20,24 @@ public record ReglaMarcado(String id, String termino, String categoriaSenal, boo
             throw new IllegalArgumentException("El término de la regla de marcado no puede ser nulo ni vacío");
         }
     }
+
+    /**
+     * Forma canónica de un término (HU-23): minúsculas, sin tildes (la ñ se conserva), sin espacios
+     * en los extremos y con un solo espacio entre palabras. Es la que se guarda al agregar una regla
+     * y con la que se comparan dos términos para saber si son el mismo: "Dinero  Fácil" y
+     * "dinero facil" lo son.
+     *
+     * Usa la misma normalización que el motor, así que no cambia qué textos coinciden.
+     */
+    public static String normalizarTermino(String termino) {
+        if (termino == null) {
+            return "";
+        }
+        return MotorMarcado.normalizar(termino.strip()).replaceAll("\\s+", " ");
+    }
+
+    /** Si esta regla busca el mismo término que {@code otro}, una vez normalizados los dos. */
+    public boolean tieneElTermino(String otro) {
+        return normalizarTermino(termino).equals(normalizarTermino(otro));
+    }
 }
