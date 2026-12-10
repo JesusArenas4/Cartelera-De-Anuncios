@@ -34,6 +34,9 @@ public class ConfiguracionSeguridad {
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(sesion -> sesion.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(peticiones -> peticiones
+                        // Ver lo que se ocultó: solo moderador (HU-21). Va antes de la regla de leer,
+                        // que la incluiría.
+                        .requestMatchers(HttpMethod.GET, PUBLICACIONES + "/ocultas/**").hasRole(MODERADOR)
                         // Leer: cartelera, detalle y comentarios (HU-04, HU-05, HU-11, HU-13)
                         .requestMatchers(HttpMethod.GET, PUBLICACIONES, PUBLICACIONES + "/**")
                                 .hasAnyRole(AUTOR, MODERADOR)

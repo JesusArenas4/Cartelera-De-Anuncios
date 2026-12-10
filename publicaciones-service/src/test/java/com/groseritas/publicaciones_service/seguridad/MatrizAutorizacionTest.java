@@ -45,6 +45,7 @@ class MatrizAutorizacionTest {
                 Arguments.of(HttpMethod.POST, "/api/publicaciones", AUTOR, MODERADOR),
                 Arguments.of(HttpMethod.POST, "/api/publicaciones/7/comentarios", AUTOR, MODERADOR),
                 Arguments.of(HttpMethod.POST, "/api/publicaciones/7/reportes", AUTOR, MODERADOR),
+                Arguments.of(HttpMethod.GET, "/api/publicaciones/ocultas/7", MODERADOR, AUTOR),
                 Arguments.of(HttpMethod.GET, "/api/test-comunicacion/autor/a-1", MODERADOR, AUTOR),
                 Arguments.of(HttpMethod.POST, "/api/test-comunicacion/reportar", MODERADOR, AUTOR));
     }
