@@ -40,11 +40,16 @@ import { FormularioPublicacion } from './formulario-publicacion';
             <a [routerLink]="['/publicaciones', pub.id]"
               ><strong>{{ pub.titulo }}</strong></a
             >
-            <button type="button" (click)="iniciarEdicion(pub)">Editar</button>
+            @if (esPropia(pub)) {
+              <button type="button" (click)="iniciarEdicion(pub)">Editar</button>
+            } @else if (auth.esModerador()) {
+              <button type="button" (click)="iniciarEdicion(pub)">Editar como moderador</button>
+            }
             <app-boton-reportar [publicacionId]="pub.id" />
             @if (enEdicionId() === pub.id) {
               <app-formulario-edicion-publicacion
                 [publicacion]="pub"
+                [requiereJustificacion]="!esPropia(pub)"
                 (guardado)="cerrarEdicion()"
                 (cancelar)="cerrarEdicion()"
               />
@@ -72,6 +77,16 @@ export class CarteleraPage implements OnInit {
 
   ngOnInit(): void {
     this.store.cargar();
+  }
+
+  /** Editar sin justificación es solo del autor que la escribió (el `sub` del token = `autorId`). */
+  protected esPropia(pub: PublicacionResumen): boolean {
+    const usuario = this.auth.usuario();
+    return (
+      usuario !== null &&
+      this.auth.esAutor() &&
+      pub.autorId.toLowerCase() === usuario.id.toLowerCase()
+    );
   }
 
   protected iniciarEdicion(pub: PublicacionResumen): void {

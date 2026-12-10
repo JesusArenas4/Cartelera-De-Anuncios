@@ -13,6 +13,7 @@ import { ErrorApi, ProblemDetail } from '../../core/api/problema-api';
 import { AuthStore } from '../../core/auth/auth.store';
 import { Publicacion, PublicacionesApi } from '../../core/api/publicaciones.api';
 import { CarteleraStore } from '../../core/estado/cartelera.store';
+import { DialogoJustificacion } from '../../shared/dialogo-justificacion';
 import { FormularioComentario } from './formulario-comentario';
 import { GaleriaImagenes } from './galeria-imagenes';
 import { ListaComentarios } from './lista-comentarios';
@@ -24,12 +25,20 @@ import { ListaComentarios } from './lista-comentarios';
  * Un 404 se muestra como "no disponible" sin distinguir si no existe o fue ocultada: el
  * servicio tampoco lo distingue (RQ-01).
  *
- * El autor de la publicación ve además el botón para eliminarla, con confirmación (HU-03). Que la
- * publicación sea suya lo decide el servicio con el token; aquí solo se esconde el botón a los demás.
+ * El autor de la publicación ve además el botón para eliminarla, con confirmación (HU-03). El
+ * moderador lo ve en las ajenas, pero antes tiene que escribir una justificación (HU-22). Quién
+ * puede borrar lo decide el servicio con el token; aquí solo se esconde el botón a los demás.
  */
 @Component({
   selector: 'app-detalle-publicacion-page',
-  imports: [DatePipe, RouterLink, FormularioComentario, GaleriaImagenes, ListaComentarios],
+  imports: [
+    DatePipe,
+    RouterLink,
+    DialogoJustificacion,
+    FormularioComentario,
+    GaleriaImagenes,
+    ListaComentarios,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <p><a routerLink="/cartelera">← Volver a la cartelera</a></p>
@@ -61,6 +70,22 @@ import { ListaComentarios } from './lista-comentarios';
               </button>
             } @else {
               <button type="button" (click)="confirmando.set(true)">Eliminar publicación</button>
+            }
+            @if (errorAlEliminar(); as mensaje) {
+              <p role="alert">{{ mensaje }}</p>
+            }
+          </div>
+        } @else if (auth.esModerador()) {
+          <div class="acciones">
+            @if (confirmando()) {
+              <app-dialogo-justificacion
+                accion="eliminar"
+                [enviando]="eliminando()"
+                (confirmado)="eliminar(pub.id, $event)"
+                (cancelado)="confirmando.set(false)"
+              />
+            } @else {
+              <button type="button" (click)="confirmando.set(true)">Eliminar como moderador</button>
             }
             @if (errorAlEliminar(); as mensaje) {
               <p role="alert">{{ mensaje }}</p>
@@ -150,10 +175,10 @@ export class DetallePublicacionPage {
     });
   }
 
-  protected eliminar(id: number): void {
+  protected eliminar(id: number, justificacion?: string): void {
     this.eliminando.set(true);
     this.errorAlEliminar.set(null);
-    this.api.eliminar(id).subscribe({
+    this.api.eliminar(id, justificacion).subscribe({
       next: () => {
         this.cartelera.quitar(id);
         this.eliminando.set(false);
@@ -166,7 +191,9 @@ export class DetallePublicacionPage {
             ? 'Esta publicación ya no existe.'
             : estado === 403
               ? 'No puedes eliminar esta publicación.'
-              : 'No se pudo eliminar la publicación. Intenta de nuevo.',
+              : estado === 400 && error instanceof ErrorApi && error.problema.detail
+                ? error.problema.detail
+                : 'No se pudo eliminar la publicación. Intenta de nuevo.',
         );
         this.eliminando.set(false);
         this.confirmando.set(false);

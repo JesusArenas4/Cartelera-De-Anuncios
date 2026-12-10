@@ -2,6 +2,8 @@ package com.groseritas.publicaciones_service.service;
 
 import com.groseritas.publicaciones_service.aplicacion.VerificadorRestriccion;
 import com.groseritas.publicaciones_service.dominio.publicacion.Categoria;
+import com.groseritas.publicaciones_service.dominio.intervencion.AccionModerador;
+import com.groseritas.publicaciones_service.dominio.intervencion.JustificacionVaciaException;
 import com.groseritas.publicaciones_service.dominio.publicacion.NoEsPropietarioException;
 import com.groseritas.publicaciones_service.dominio.publicacion.Publicacion;
 import com.groseritas.publicaciones_service.dominio.publicacion.PublicacionNoEncontradaException;
@@ -25,16 +27,19 @@ public class PublicacionService {
     private final VerificadorRestriccion verificadorRestriccion;
     private final PublicacionEventPublisher eventos;
     private final AlmacenImagenesService almacenImagenes;
+    private final IntervencionModeradorService intervenciones;
 
     public PublicacionService(
             PublicacionRepository publicacionRepository,
             VerificadorRestriccion verificadorRestriccion,
             PublicacionEventPublisher eventos,
-            AlmacenImagenesService almacenImagenes) {
+            AlmacenImagenesService almacenImagenes,
+            IntervencionModeradorService intervenciones) {
         this.publicacionRepository = publicacionRepository;
         this.verificadorRestriccion = verificadorRestriccion;
         this.eventos = eventos;
         this.almacenImagenes = almacenImagenes;
+        this.intervenciones = intervenciones;
     }
 
     @Transactional
@@ -70,14 +75,24 @@ public class PublicacionService {
         }
     }
 
+    /**
+     * El autor edita su publicación (HU-02) o un moderador corrige una ajena con justificación
+     * (HU-22).
+     *
+     * @param solicitante el {@code sub} del token de quien pide editar
+     * @param esModerador si el token trae el rol moderador
+     * @throws PublicacionNoEncontradaException si no existe (404)
+     * @throws NoEsPropietarioException si no es suya y no es moderador (403)
+     * @throws JustificacionVaciaException si es moderador sobre lo ajeno y no justificó (400)
+     */
     @Transactional
-    public PublicacionResponse editar(Long id, EditarPublicacionRequest request, UUID autorId) {
+    public PublicacionResponse editar(Long id, EditarPublicacionRequest request, String solicitante,
+            boolean esModerador) {
         Publicacion publicacion = publicacionRepository.findById(id)
                 .orElseThrow(() -> new PublicacionNoEncontradaException(id));
 
-        if (!publicacion.perteneceA(autorId)) {
-            throw new NoEsPropietarioException(id);
-        }
+        intervenciones.exigirPermiso(publicacion, solicitante, esModerador, AccionModerador.EDITAR,
+                request.justificacion());
 
         Categoria categoria = Categoria.desdeTexto(request.categoria());
         publicacion.editar(request.titulo(), request.cuerpo(), categoria);

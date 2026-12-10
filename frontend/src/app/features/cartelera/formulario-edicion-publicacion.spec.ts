@@ -13,6 +13,7 @@ import { FormularioEdicionPublicacion } from './formulario-edicion-publicacion';
   template: `
     <app-formulario-edicion-publicacion
       [publicacion]="pub"
+      [requiereJustificacion]="moderando"
       (guardado)="guardadoCount = guardadoCount + 1"
       (cancelar)="canceladoCount = canceladoCount + 1"
     />
@@ -27,6 +28,7 @@ class HostEdicionTest {
     autorId: '11111111-1111-1111-1111-111111111111',
     fechaCreacion: '2026-12-01T10:00:00',
   };
+  moderando = false;
   guardadoCount = 0;
   canceladoCount = 0;
 }
@@ -143,5 +145,68 @@ describe('FormularioEdicionPublicacion', () => {
     expect(el.querySelector('[role="alert"]')?.textContent).toContain(
       'No tienes permiso para editar la publicación con id 42.',
     );
+  });
+
+  describe('moderador sobre lo ajeno (HU-22)', () => {
+    function botonConTexto(el: HTMLElement, texto: string): HTMLButtonElement {
+      return Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.includes(texto))!;
+    }
+
+    function abrirComoModerador() {
+      const fixture = TestBed.createComponent(HostEdicionTest);
+      fixture.componentInstance.moderando = true;
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      el.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
+      fixture.detectChanges();
+      return { fixture, el };
+    }
+
+    it('al guardar pide la justificación y solo entonces envía el PUT con ella', () => {
+      const { fixture, el } = abrirComoModerador();
+
+      httpMock.expectNone('/api/publicaciones/42');
+      expect(el.querySelector('[role="dialog"]')?.textContent).toContain(
+        'Vas a editar contenido de otra persona',
+      );
+
+      const campo = el.querySelector<HTMLTextAreaElement>('#justificacion')!;
+      campo.value = '  Tenía un teléfono personal  ';
+      campo.dispatchEvent(new Event('input'));
+      botonConTexto(el, 'Confirmar y editar').click();
+
+      const req = httpMock.expectOne('/api/publicaciones/42');
+      expect(req.request.method).toBe('PUT');
+      expect(req.request.body).toEqual({
+        titulo: 'Título original',
+        cuerpo: 'Cuerpo original',
+        categoria: 'GENERAL',
+        justificacion: 'Tenía un teléfono personal',
+      });
+      req.flush({ ...fixture.componentInstance.pub, estado: 'VISIBLE' });
+      fixture.detectChanges();
+      expect(fixture.componentInstance.guardadoCount).toBe(1);
+    });
+
+    it('con la justificación vacía no envía nada y lo avisa', () => {
+      const { fixture, el } = abrirComoModerador();
+
+      botonConTexto(el, 'Confirmar y editar').click();
+      fixture.detectChanges();
+
+      httpMock.expectNone('/api/publicaciones/42');
+      expect(el.textContent).toContain('La justificación es obligatoria.');
+    });
+
+    it('cancelar el diálogo vuelve al formulario sin enviar', () => {
+      const { fixture, el } = abrirComoModerador();
+
+      botonConTexto(el, 'Cancelar').click();
+      fixture.detectChanges();
+
+      httpMock.expectNone('/api/publicaciones/42');
+      expect(el.querySelector('[role="dialog"]')).toBeNull();
+      expect(botonConTexto(el, 'Guardar cambios')).toBeDefined();
+    });
   });
 });

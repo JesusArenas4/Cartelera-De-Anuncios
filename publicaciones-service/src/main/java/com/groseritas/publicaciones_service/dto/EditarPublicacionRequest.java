@@ -12,5 +12,13 @@ public record EditarPublicacionRequest(
         String cuerpo,
 
         @NotBlank(message = "La categoría es obligatoria")
-        String categoria
-) {}
+        String categoria,
+
+        /** Solo cuenta cuando un moderador edita lo ajeno (HU-22); el dueño puede omitirla. */
+        String justificacion
+) {
+
+    public EditarPublicacionRequest(String titulo, String cuerpo, String categoria) {
+        this(titulo, cuerpo, categoria, null);
+    }
+}

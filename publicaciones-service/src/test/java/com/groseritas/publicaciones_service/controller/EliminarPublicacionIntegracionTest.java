@@ -93,11 +93,11 @@ class EliminarPublicacionIntegracionTest {
     }
 
     @Test
-    void elModeradorSinJustificacionTampocoPuede() throws Exception {
+    void elModeradorSinJustificacionRecibe400YNoSeBorra() throws Exception {
         long id = publicaciones.insertar("Bicicleta", "COMPRA_VENTA", autor, "VISIBLE", FECHA);
 
         eliminar(id, TokensDePrueba.de(UUID.randomUUID().toString(), Roles.MODERADOR))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isBadRequest());
 
         assertThat(existe(id)).isTrue();
     }

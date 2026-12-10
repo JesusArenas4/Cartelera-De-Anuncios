@@ -17,15 +17,20 @@ import {
   PublicacionesApi,
 } from '../../core/api/publicaciones.api';
 import { CarteleraStore } from '../../core/estado/cartelera.store';
+import { DialogoJustificacion } from '../../shared/dialogo-justificacion';
 
 interface CampoInvalido {
   readonly campo: string;
   readonly mensaje: string;
 }
 
+/**
+ * Edita una publicación: el autor la suya (HU-02) o el moderador una ajena (HU-22). En el segundo
+ * caso, al guardar se abre el diálogo de justificación y la petición sale solo cuando la escribe.
+ */
 @Component({
   selector: 'app-formulario-edicion-publicacion',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, DialogoJustificacion],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section aria-labelledby="titulo-editar-anuncio">
@@ -63,14 +68,23 @@ interface CampoInvalido {
           }
         </div>
 
-        <div>
-          <button type="submit" [disabled]="guardando()">
-            {{ guardando() ? 'Guardando…' : 'Guardar cambios' }}
-          </button>
-          <button type="button" (click)="cancelar.emit()" [disabled]="guardando()">
-            Cancelar
-          </button>
-        </div>
+        @if (pidiendoJustificacion()) {
+          <app-dialogo-justificacion
+            accion="editar"
+            [enviando]="guardando()"
+            (confirmado)="enviar($event)"
+            (cancelado)="pidiendoJustificacion.set(false)"
+          />
+        } @else {
+          <div>
+            <button type="submit" [disabled]="guardando()">
+              {{ guardando() ? 'Guardando…' : 'Guardar cambios' }}
+            </button>
+            <button type="button" (click)="cancelar.emit()" [disabled]="guardando()">
+              Cancelar
+            </button>
+          </div>
+        }
       </form>
 
       @if (error(); as problema) {
@@ -94,12 +108,15 @@ export class FormularioEdicionPublicacion implements OnInit {
   private readonly store = inject(CarteleraStore);
 
   readonly publicacion = input.required<PublicacionResumen>();
+  /** Un moderador editando lo ajeno: pide la justificación antes de enviar (HU-22). */
+  readonly requiereJustificacion = input(false);
   readonly guardado = output<void>();
   readonly cancelar = output<void>();
 
   protected readonly categorias = CATEGORIAS_PUBLICACION;
   protected readonly guardando = signal(false);
   protected readonly error = signal<ProblemDetail | null>(null);
+  protected readonly pidiendoJustificacion = signal(false);
 
   protected readonly formulario = this.fb.group({
     titulo: ['', [Validators.required, Validators.maxLength(150)]],
@@ -142,20 +159,30 @@ export class FormularioEdicionPublicacion implements OnInit {
     if (this.tituloInvalido() || this.cuerpoInvalido() || this.formulario.invalid) {
       return;
     }
+    if (this.requiereJustificacion()) {
+      this.pidiendoJustificacion.set(true);
+      return;
+    }
+    this.enviar();
+  }
 
+  protected enviar(justificacion?: string): void {
     const { titulo, cuerpo, categoria } = this.formulario.getRawValue();
     this.guardando.set(true);
+    this.error.set(null);
 
     this.api
       .editar(this.publicacion().id, {
         titulo: titulo.trim(),
         cuerpo: cuerpo.trim(),
         categoria,
+        ...(justificacion === undefined ? {} : { justificacion }),
       })
       .subscribe({
         next: (actualizada) => {
           this.store.actualizar(actualizada);
           this.guardando.set(false);
+          this.pidiendoJustificacion.set(false);
           this.guardado.emit();
         },
         error: (err: unknown) => {

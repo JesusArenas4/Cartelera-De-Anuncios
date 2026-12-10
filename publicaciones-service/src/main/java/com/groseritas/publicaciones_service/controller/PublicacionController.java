@@ -64,8 +64,8 @@ public class PublicacionController {
     public ResponseEntity<PublicacionResponse> editar(
             @PathVariable Long id,
             @Valid @RequestBody EditarPublicacionRequest request) {
-        UUID autorId = UUID.fromString(usuarioActual.id());
-        PublicacionResponse actualizada = publicacionService.editar(id, request, autorId);
+        PublicacionResponse actualizada = publicacionService.editar(
+                id, request, usuarioActual.id(), usuarioActual.esModerador());
         return ResponseEntity.ok(actualizada);
     }
 }

@@ -306,6 +306,64 @@ describe('DetallePublicacionPage', () => {
       expect(boton(host, 'Eliminar publicación')).toBeUndefined();
     });
 
+    it('el moderador borra lo ajeno solo después de escribir la justificación (HU-22)', async () => {
+      await configurar(['moderador']);
+      const navegar = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      const { fixture, host } = await abrir('otro-autor');
+
+      boton(host, 'Eliminar como moderador')!.click();
+      fixture.detectChanges();
+      boton(host, 'Confirmar y eliminar')!.click();
+      fixture.detectChanges();
+      backend.expectNone((r) => r.method === 'DELETE');
+      expect(host.textContent).toContain('La justificación es obligatoria.');
+
+      const campo = host.querySelector<HTMLTextAreaElement>('#justificacion')!;
+      campo.value = 'Estafa confirmada';
+      campo.dispatchEvent(new Event('input'));
+      boton(host, 'Confirmar y eliminar')!.click();
+
+      const req = backend.expectOne('/api/publicaciones/7');
+      expect(req.request.method).toBe('DELETE');
+      expect(req.request.body).toEqual({ justificacion: 'Estafa confirmada' });
+      req.flush(null, { status: 204, statusText: 'No Content' });
+      await fixture.whenStable();
+
+      expect(navegar).toHaveBeenCalledWith('/cartelera');
+    });
+
+    it('si el servicio rechaza la justificación (400) muestra su detalle', async () => {
+      await configurar(['moderador']);
+      const { fixture, host } = await abrir('otro-autor');
+
+      boton(host, 'Eliminar como moderador')!.click();
+      fixture.detectChanges();
+      const campo = host.querySelector<HTMLTextAreaElement>('#justificacion')!;
+      campo.value = 'x';
+      campo.dispatchEvent(new Event('input'));
+      boton(host, 'Confirmar y eliminar')!.click();
+      backend.expectOne('/api/publicaciones/7').flush(
+        {
+          title: 'Bad Request',
+          status: 400,
+          detail: 'La justificación es obligatoria para editar o borrar contenido ajeno',
+        },
+        { status: 400, statusText: 'Bad Request' },
+      );
+      await fixture.whenStable();
+
+      expect(host.querySelector('[role="alert"]')?.textContent).toContain(
+        'La justificación es obligatoria para editar',
+      );
+      expect(host.querySelector('h1')?.textContent).toContain('Bicicleta');
+    });
+
+    it('el autor no ve el botón de moderador en lo ajeno', async () => {
+      const { host } = await abrir('otro-autor');
+
+      expect(boton(host, 'Eliminar como moderador')).toBeUndefined();
+    });
+
     it('si el servicio responde 403 lo dice y la publicación sigue en pantalla', async () => {
       const { fixture, host } = await abrir('a-1');
 
