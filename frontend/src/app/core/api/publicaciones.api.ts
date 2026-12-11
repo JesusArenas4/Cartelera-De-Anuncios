@@ -93,6 +93,11 @@ export class PublicacionesApi {
     return this.http.get<Publicacion>(`${this.base}/${encodeURIComponent(id)}`);
   }
 
+  /** Una publicación oculta por moderación; solo el moderador (HU-21). */
+  oculta(id: number | string): Observable<Publicacion> {
+    return this.http.get<Publicacion>(`${this.base}/ocultas/${encodeURIComponent(id)}`);
+  }
+
   /**
    * Una imagen de una publicación visible, por su posición (HU-10). Como blob y por HttpClient
    * para que viaje el token; una oculta, inexistente o sin esa imagen responde 404.
