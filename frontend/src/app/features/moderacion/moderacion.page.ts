@@ -15,6 +15,7 @@ import { ColaModeracionStore } from '../../core/estado/cola-moderacion.store';
   template: `
     <h1>Moderación</h1>
     <p><a routerLink="/moderacion/decisiones">Ver el registro de decisiones</a></p>
+    <a routerLink="/moderacion/resumen">Ver resumen</a>
 
     <p class="contador" role="status" aria-live="polite">
       {{ store.totalPendientes() }}

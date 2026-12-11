@@ -101,6 +101,22 @@ export interface RegistroDecisiones {
   readonly hayMas: boolean;
 }
 
+/** Conteo de casos agrupados por motivo de reporte (HU-24). */
+export interface MotivoConteo {
+  readonly motivo: string;
+  readonly cantidad: number;
+}
+
+/** Respuesta de GET /api/resumen en moderacion-service (HU-24, RF-13). */
+export interface ResumenModeracion {
+  readonly totalCasos: number;
+  readonly pendientes: number;
+  readonly resueltos: number;
+  readonly totalDecisiones: number;
+  readonly tiempoPromedioResolucionMinutos: number;
+  readonly porMotivo: readonly MotivoConteo[];
+}
+
 /**
  * Cliente de moderacion-service. El prefijo /api/moderacion lo resuelve el proxy (desarrollo)
  * o nginx (contenedor), que lo reescriben a /api en el puerto 8081.
@@ -138,5 +154,10 @@ export class ModeracionApi {
     let params = new HttpParams().set('pagina', pagina);
     if (tamano !== undefined) params = params.set('tamano', tamano);
     return this.http.get<RegistroDecisiones>(`${this.base}/decisiones`, { params });
+  }
+
+  /** Resumen de carga de moderación; solo el moderador (HU-24). */
+  resumen(): Observable<ResumenModeracion> {
+    return this.http.get<ResumenModeracion>(`${this.base}/resumen`);
   }
 }
