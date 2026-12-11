@@ -175,6 +175,30 @@ describe('DetalleCasoPage', () => {
     expect(texto('.meta')).toContain('Resuelto');
   });
 
+  it('al ocultar avisa que la publicación quedó oculta', async () => {
+    await crear('7');
+    backend.expectOne('/api/moderacion/casos/7').flush(CASO);
+    fixture.detectChanges();
+
+    host.querySelector<HTMLInputElement>('input[value="OCULTAR_PUBLICACION"]')!.click();
+    const area = host.querySelector<HTMLTextAreaElement>('#res-justificacion')!;
+    area.value = 'Es una estafa.';
+    area.dispatchEvent(new Event('input'));
+    host.querySelector('app-formulario-resolucion form')!.dispatchEvent(new Event('submit'));
+
+    backend.expectOne('/api/moderacion/casos/7/resolucion').flush({
+      casoId: 7,
+      decision: 'OCULTAR_PUBLICACION',
+      moderadorId: 'mod-1',
+      justificacion: 'Es una estafa.',
+      fecha: '2026-12-10T15:00:00Z',
+    });
+    fixture.detectChanges();
+
+    expect(texto('.resuelto')).toContain('Publicación ocultada y caso cerrado');
+    expect(texto('.resuelto')).not.toContain('sin acción');
+  });
+
   it('un caso ya resuelto no muestra el formulario', async () => {
     await crear('7');
     backend.expectOne('/api/moderacion/casos/7').flush({ ...CASO, estado: 'RESUELTO' });

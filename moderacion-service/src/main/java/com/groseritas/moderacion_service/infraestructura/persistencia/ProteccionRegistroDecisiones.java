@@ -40,7 +40,11 @@ public class ProteccionRegistroDecisiones implements ApplicationRunner {
             """
             CREATE OR REPLACE TRIGGER registro_decision_sin_truncate
                 BEFORE TRUNCATE ON registro_decision
-                FOR EACH STATEMENT EXECUTE FUNCTION registro_decision_solo_insercion()""");
+                FOR EACH STATEMENT EXECUTE FUNCTION registro_decision_solo_insercion()""",
+            // Hibernate crea la columna con un CHECK de las decisiones que existían ese día y con
+            // ddl-auto=update no lo actualiza: en una base creada en HU-17, OCULTAR_PUBLICACION (HU-18)
+            // fallaría al insertarse. Los valores válidos ya los garantiza el enum Decision.
+            "ALTER TABLE registro_decision DROP CONSTRAINT IF EXISTS registro_decision_decision_check");
 
     private final JdbcTemplate jdbc;
 

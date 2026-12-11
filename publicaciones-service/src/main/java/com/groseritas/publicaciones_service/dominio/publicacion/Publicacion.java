@@ -1,6 +1,9 @@
 package com.groseritas.publicaciones_service.dominio.publicacion;
 
 import jakarta.persistence.*;
+
+import org.hibernate.annotations.DynamicUpdate;
+
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -8,7 +11,13 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * {@code @DynamicUpdate}: al editar solo se escriben las columnas que cambiaron. Sin eso, un autor que
+ * guarda mientras el moderador oculta reescribiría {@code estado = VISIBLE} y la devolvería a la
+ * cartelera (HU-18).
+ */
 @Entity
+@DynamicUpdate
 @Table(name = "publicaciones")
 public class Publicacion {
 
@@ -75,11 +84,28 @@ public class Publicacion {
         return new Publicacion(titulo, cuerpo, categoria, autorId, clavesImagenes);
     }
 
+    /** @throws PublicacionNoEncontradaException si está oculta: para su autor ya no existe (HU-18) */
     public void editar(String nuevoTitulo, String nuevoCuerpo, Categoria nuevaCategoria) {
+        if (estado == EstadoPublicacion.OCULTA) {
+            throw new PublicacionNoEncontradaException(id);
+        }
         validarCampos(nuevoTitulo, nuevoCuerpo, nuevaCategoria);
         this.titulo = nuevoTitulo.strip();
         this.cuerpo = nuevoCuerpo.strip();
         this.categoria = nuevaCategoria;
+    }
+
+    /**
+     * La retira de la cartelera sin borrarla (HU-18, RF-09). Ocultar una ya oculta no cambia nada.
+     *
+     * @return {@code true} si estaba visible y quedó oculta; {@code false} si ya lo estaba
+     */
+    public boolean ocultar() {
+        if (estado == EstadoPublicacion.OCULTA) {
+            return false;
+        }
+        estado = EstadoPublicacion.OCULTA;
+        return true;
     }
 
     public boolean perteneceA(UUID usuarioId) {

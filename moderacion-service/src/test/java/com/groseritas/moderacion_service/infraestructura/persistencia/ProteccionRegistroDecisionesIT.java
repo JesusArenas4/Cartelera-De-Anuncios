@@ -44,7 +44,7 @@ class ProteccionRegistroDecisionesIT {
                     caso_id BIGINT NOT NULL,
                     publicacion_id BIGINT NOT NULL,
                     autor_id VARCHAR(64) NOT NULL,
-                    decision VARCHAR(30) NOT NULL,
+                    decision VARCHAR(30) NOT NULL CHECK (decision IN ('SIN_ACCION')),
                     moderador_id VARCHAR(64) NOT NULL,
                     justificacion TEXT NOT NULL,
                     fecha TIMESTAMP(6) WITH TIME ZONE NOT NULL)""");
@@ -70,6 +70,17 @@ class ProteccionRegistroDecisionesIT {
                     justificacion, fecha) VALUES (2, 101, 'autor-2', 'SIN_ACCION', 'mod-1', 'Otra', now())""");
 
         assertThat(jdbc.queryForObject("SELECT count(*) FROM registro_decision WHERE caso_id = 2", Long.class))
+                .isEqualTo(1L);
+    }
+
+    /** La tabla nació con el CHECK de HU-17, que solo conocía SIN_ACCION. */
+    @Test
+    void unaDecisionAgregadaDespuesSePuedeInsertar() {
+        jdbc.update("""
+                INSERT INTO registro_decision (caso_id, publicacion_id, autor_id, decision, moderador_id,
+                    justificacion, fecha) VALUES (3, 102, 'autor-3', 'OCULTAR_PUBLICACION', 'mod-1', 'Estafa', now())""");
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM registro_decision WHERE caso_id = 3", Long.class))
                 .isEqualTo(1L);
     }
 
