@@ -25,6 +25,23 @@ publicaciones son VISIBLE, el planificador lo ignoraba y prefería el índice si
 un *Incremental Sort*. Con `(fecha_creacion DESC, id DESC)` el plan queda en un solo recorrido del
 índice y las ocultas se descartan al pasar (`Rows Removed by Filter`), que es casi gratis.
 
+### Índice parcial desde HU-18
+
+Desde que los moderadores ocultan publicaciones, las ocultas pueden acumularse entre las más recientes,
+justo donde empieza la cartelera, y dejan de ser casi gratis. La migración V6 cambia el índice por
+`idx_publicaciones_visibles (fecha_creacion DESC, id DESC) WHERE estado = 'VISIBLE'`: tiene las mismas
+columnas, pero las ocultas no están en él. La consulta lleva `estado = 'VISIBLE'` escrito y no como
+parámetro, porque si no el planificador no puede saber que el índice le sirve.
+
+Página 1 con las 1.000 publicaciones más recientes ocultas (2026-12-10, PostgreSQL 15.20):
+
+| Índice | Filas descartadas | Bloques leídos | Tiempo |
+|---|---|---|---|
+| `idx_publicaciones_cartelera` (anterior) | 1.001 | 488 | 0,223 ms |
+| `idx_publicaciones_visibles` (parcial) | 0 | 12 | 0,038 ms |
+
+Los planes de más abajo son los de HU-04, medidos con el índice anterior.
+
 ## Cómo repetirlo
 
 1. Levantar la base con la siembra: `docker compose up -d publicaciones-db publicaciones-service`
