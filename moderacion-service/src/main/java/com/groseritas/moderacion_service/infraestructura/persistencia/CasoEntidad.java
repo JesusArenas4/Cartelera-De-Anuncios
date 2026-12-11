@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.groseritas.moderacion_service.dominio.caso.Caso;
+import com.groseritas.moderacion_service.dominio.caso.CasoYaResueltoException;
 import com.groseritas.moderacion_service.dominio.caso.EstadoCaso;
 import com.groseritas.moderacion_service.dominio.caso.Evidencia;
 import com.groseritas.moderacion_service.dominio.caso.Reporte;
@@ -123,6 +124,19 @@ public class CasoEntidad {
         }
         reportes.add(ReporteEmbebido.desde(reporte));
         return true;
+    }
+
+    /**
+     * Saca el caso de la cola al resolverlo (HU-17). La regla de que solo se resuelve un caso
+     * pendiente vive en {@link com.groseritas.moderacion_service.dominio.resolucion.Resolucion};
+     * aquí se repite para que la entidad nunca pase de RESUELTO a RESUELTO. Si otro moderador lo
+     * resolvió entre la lectura y la escritura, {@code version} hace fallar el UPDATE.
+     */
+    public void marcarResuelto() {
+        if (estado != EstadoCaso.PENDIENTE) {
+            throw new CasoYaResueltoException(id);
+        }
+        estado = EstadoCaso.RESUELTO;
     }
 
     /** El caso con sus reportes y evidencias, como lo leen la cola (HU-15) y el detalle (HU-16). */
