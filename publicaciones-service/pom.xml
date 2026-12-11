@@ -30,6 +30,10 @@
                 <java.version>17</java.version>
                 <aws.sdk.version>2.29.52</aws.sdk.version>
                 <testcontainers.version>1.21.4</testcontainers.version>
+                <!-- RQ-02: con -Pdominio solo corren las pruebas de dominio y su umbral de cobertura. -->
+                <solo.dominio>false</solo.dominio>
+                <!-- Lo llena JaCoCo (preparar-agente-dominio) con el agente de la suite de dominio. -->
+                <argLine.dominio/>
         </properties>
         <dependencies>
                 <dependency>
@@ -115,9 +119,47 @@
                                 <groupId>org.springframework.boot</groupId>
                                 <artifactId>spring-boot-maven-plugin</artifactId>
                         </plugin>
+                        <!-- RQ-02: la suite de dominio corre primero y sola (sin Spring, base de datos, red ni
+                             contenedores); después, el resto de las pruebas rápidas del servicio. -->
+                        <plugin>
+                                <groupId>org.apache.maven.plugins</groupId>
+                                <artifactId>maven-surefire-plugin</artifactId>
+                                <executions>
+                                        <execution>
+                                                <!-- Suite de dominio: todo lo que esté en el paquete dominio. -->
+                                                <id>default-test</id>
+                                                <configuration>
+                                                        <argLine>@{argLine.dominio}</argLine>
+                                                        <includes>
+                                                                <include>**/dominio/**/*Test.java</include>
+                                                        </includes>
+                                                </configuration>
+                                        </execution>
+                                        <execution>
+                                                <id>pruebas-servicio</id>
+                                                <phase>test</phase>
+                                                <goals><goal>test</goal></goals>
+                                                <configuration>
+                                                        <skip>${solo.dominio}</skip>
+                                                        <excludes>
+                                                                <exclude>**/dominio/**</exclude>
+                                                                <exclude>**/*IntegracionTest.java</exclude>
+                                                        </excludes>
+                                                </configuration>
+                                        </execution>
+                                </executions>
+                        </plugin>
+                        <!-- Integración (Spring con H2 o Testcontainers): corre en verify, aparte de mvn test. -->
                         <plugin>
                                 <groupId>org.apache.maven.plugins</groupId>
                                 <artifactId>maven-failsafe-plugin</artifactId>
+                                <configuration>
+                                        <skip>${solo.dominio}</skip>
+                                        <includes>
+                                                <include>**/*IT.java</include>
+                                                <include>**/*IntegracionTest.java</include>
+                                        </includes>
+                                </configuration>
                                 <executions>
                                         <execution>
                                                 <goals>
@@ -137,15 +179,83 @@
                                                 <goals><goal>prepare-agent</goal></goals>
                                         </execution>
                                         <execution>
+                                                <id>preparar-agente-dominio</id>
+                                                <goals><goal>prepare-agent</goal></goals>
+                                                <configuration>
+                                                        <propertyName>argLine.dominio</propertyName>
+                                                        <destFile>${project.build.directory}/jacoco-dominio.exec</destFile>
+                                                </configuration>
+                                        </execution>
+                                        <!-- Suma las dos mediciones para el informe completo. -->
+                                        <execution>
+                                                <id>unir-mediciones</id>
+                                                <phase>verify</phase>
+                                                <goals><goal>merge</goal></goals>
+                                                <configuration>
+                                                        <fileSets>
+                                                                <fileSet>
+                                                                        <directory>${project.build.directory}</directory>
+                                                                        <includes>
+                                                                                <include>jacoco.exec</include>
+                                                                                <include>jacoco-dominio.exec</include>
+                                                                        </includes>
+                                                                </fileSet>
+                                                        </fileSets>
+                                                        <destFile>${project.build.directory}/jacoco-total.exec</destFile>
+                                                </configuration>
+                                        </execution>
+                                        <execution>
                                                 <id>informe</id>
                                                 <phase>verify</phase>
                                                 <goals><goal>report</goal></goals>
+                                                <configuration>
+                                                        <dataFile>${project.build.directory}/jacoco-total.exec</dataFile>
+                                                </configuration>
                                         </execution>
+                                        <execution>
+                                                <id>informe-dominio</id>
+                                                <phase>verify</phase>
+                                                <goals><goal>report</goal></goals>
+                                                <configuration>
+                                                        <dataFile>${project.build.directory}/jacoco-dominio.exec</dataFile>
+                                                        <outputDirectory>${project.build.directory}/site/jacoco-dominio</outputDirectory>
+                                                        <includes>
+                                                                <include>com/groseritas/publicaciones_service/dominio/**</include>
+                                                        </includes>
+                                                </configuration>
+                                        </execution>
+                                        <!-- RQ-02: 70 % del dominio cubierto solo por la suite de dominio. -->
+                                        <execution>
+                                                <id>umbral-suite-dominio</id>
+                                                <phase>verify</phase>
+                                                <goals><goal>check</goal></goals>
+                                                <configuration>
+                                                        <dataFile>${project.build.directory}/jacoco-dominio.exec</dataFile>
+                                                        <includes>
+                                                                <include>com/groseritas/publicaciones_service/dominio/**</include>
+                                                        </includes>
+                                                        <rules>
+                                                                <rule>
+                                                                        <element>BUNDLE</element>
+                                                                        <limits>
+                                                                                <limit>
+                                                                                        <counter>INSTRUCTION</counter>
+                                                                                        <value>COVEREDRATIO</value>
+                                                                                        <minimum>0.70</minimum>
+                                                                                </limit>
+                                                                        </limits>
+                                                                </rule>
+                                                        </rules>
+                                                </configuration>
+                                        </execution>
+                                        <!-- Además, ningún paquete de dominio por debajo del 70 % contando todas las pruebas. -->
                                         <execution>
                                                 <id>umbral-dominio</id>
                                                 <phase>verify</phase>
                                                 <goals><goal>check</goal></goals>
                                                 <configuration>
+                                                        <skip>${solo.dominio}</skip>
+                                                        <dataFile>${project.build.directory}/jacoco-total.exec</dataFile>
                                                         <rules>
                                                                 <rule>
                                                                         <element>PACKAGE</element>
@@ -167,5 +277,16 @@
                         </plugin>
                 </plugins>
         </build>
+
+        <profiles>
+                <!-- Solo el dominio, para medir RQ-02: mvnw verify -Pdominio -->
+                <profile>
+                        <id>dominio</id>
+                        <properties>
+                                <solo.dominio>true</solo.dominio>
+                                <spring-boot.repackage.skip>true</spring-boot.repackage.skip>
+                        </properties>
+                </profile>
+        </profiles>
 
 </project>
