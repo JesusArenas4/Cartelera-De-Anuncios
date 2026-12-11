@@ -69,6 +69,23 @@ describe('RegistroDecisionesPage', () => {
     expect(host.querySelector('.total')?.textContent).toContain('23 decisiones registradas');
   });
 
+  it('una decisión de ocultar enlaza a la publicación oculta y se lee en español (HU-21)', () => {
+    backend.expectOne(URL(0)).flush({
+      ...PAGINA,
+      elementos: [
+        { ...decision(4, 'Estafa confirmada'), decision: 'OCULTAR_PUBLICACION' },
+        decision(1, 'Primera'),
+      ],
+    });
+    fixture.detectChanges();
+
+    expect(columna('.tipo')).toEqual(['Ocultar publicación', 'Sin acción']);
+    const enlaces = host.querySelectorAll<HTMLAnchorElement>('a.oculta');
+    expect(enlaces).toHaveLength(1);
+    expect(enlaces[0].getAttribute('href')).toBe('/moderacion/ocultas/104');
+    expect(enlaces[0].textContent).toContain('ver publicación oculta #104');
+  });
+
   it('no ofrece ningún control para editar ni borrar', () => {
     backend.expectOne(URL(0)).flush(PAGINA);
     fixture.detectChanges();
@@ -101,16 +118,14 @@ describe('RegistroDecisionesPage', () => {
   });
 
   it('un autor ve el 403 del backend', () => {
-    backend
-      .expectOne(URL(0))
-      .flush(
-        {
-          title: 'Forbidden',
-          status: 403,
-          detail: 'No tiene permiso para realizar esta operación.',
-        },
-        { status: 403, statusText: 'Forbidden' },
-      );
+    backend.expectOne(URL(0)).flush(
+      {
+        title: 'Forbidden',
+        status: 403,
+        detail: 'No tiene permiso para realizar esta operación.',
+      },
+      { status: 403, statusText: 'Forbidden' },
+    );
     fixture.detectChanges();
 
     expect(host.querySelector('[role="alert"]')?.textContent?.trim()).toBe(
