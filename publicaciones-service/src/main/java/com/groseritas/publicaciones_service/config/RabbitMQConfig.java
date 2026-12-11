@@ -18,7 +18,12 @@ public class RabbitMQConfig {
     public static final String QUEUE_PUBLICACION_REPORTADA = "moderacion.publicaciones.reportadas.queue";
     public static final String ROUTING_KEY_REPORTADA = "publicacion.reportada";
 
-    /** Exchange de fallidos. Lo declara moderacion-service; aquí solo se nombra en la cola. */
+    /** CasoResuelto (HU-18): lo emite moderacion-service al resolver un caso y aquí se consume. */
+    public static final String QUEUE_CASO_RESUELTO = "publicaciones.casos.resueltos.queue";
+    public static final String ROUTING_KEY_CASO_RESUELTO = "caso.resuelto";
+    public static final String QUEUE_CASO_RESUELTO_FALLIDOS = "publicaciones.casos.resueltos.dlq";
+
+    /** Exchange de fallidos, el mismo que declara moderacion-service. */
     public static final String DLX_NAME = "groseritas.events.dlx";
 
     /** PublicacionCreada (HU-14): la cola la declara moderacion-service, que es quien la consume. */
@@ -45,6 +50,38 @@ public class RabbitMQConfig {
         return BindingBuilder.bind(publicacionReportadaQueue)
                 .to(eventsExchange)
                 .with(ROUTING_KEY_REPORTADA);
+    }
+
+    @Bean
+    public DirectExchange fallidosExchange() {
+        return new DirectExchange(DLX_NAME);
+    }
+
+    @Bean
+    public Queue casoResueltoQueue() {
+        return QueueBuilder.durable(QUEUE_CASO_RESUELTO)
+                .deadLetterExchange(DLX_NAME)
+                .deadLetterRoutingKey(ROUTING_KEY_CASO_RESUELTO)
+                .build();
+    }
+
+    @Bean
+    public Binding casoResueltoBinding(Queue casoResueltoQueue, DirectExchange eventsExchange) {
+        return BindingBuilder.bind(casoResueltoQueue)
+                .to(eventsExchange)
+                .with(ROUTING_KEY_CASO_RESUELTO);
+    }
+
+    @Bean
+    public Queue casoResueltoFallidosQueue() {
+        return QueueBuilder.durable(QUEUE_CASO_RESUELTO_FALLIDOS).build();
+    }
+
+    @Bean
+    public Binding casoResueltoFallidosBinding(Queue casoResueltoFallidosQueue, DirectExchange fallidosExchange) {
+        return BindingBuilder.bind(casoResueltoFallidosQueue)
+                .to(fallidosExchange)
+                .with(ROUTING_KEY_CASO_RESUELTO);
     }
 
     /**
