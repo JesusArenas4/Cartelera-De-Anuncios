@@ -44,4 +44,18 @@ public record Restriccion(String autorId, String motivo, Instant fin) {
                 .filter(restriccion -> restriccion.vigenteEn(ahora))
                 .max(POR_FIN);
     }
+
+    /**
+     * Crea una nueva restricción verificando que la fecha de fin sea estrictamente futura
+     * respecto a {@code ahora} (HU-19).
+     *
+     * @throws FechaFinInvalidaException si {@code fin} es nula o no es posterior a {@code ahora}
+     */
+    public static Restriccion crear(String autorId, String motivo, Instant fin, Instant ahora) {
+        Objects.requireNonNull(ahora, "Se necesita el instante actual para validar la fecha de fin");
+        if (fin == null || !fin.isAfter(ahora)) {
+            throw new FechaFinInvalidaException();
+        }
+        return new Restriccion(autorId, motivo, fin);
+    }
 }

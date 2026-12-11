@@ -60,6 +60,7 @@ public class CasoController {
     @PostMapping("/{id}/resolucion")
     public ResolucionResponse resolver(@PathVariable Long id, @Valid @RequestBody ResolverCasoRequest pedido) {
         return ResolucionResponse.desde(
-                resolucion.resolver(id, pedido.decision(), pedido.justificacion(), usuarioActual.id()));
+                resolucion.resolver(id, pedido.decision(), pedido.justificacion(), pedido.fechaFin(),
+                        usuarioActual.id()));
     }
 }

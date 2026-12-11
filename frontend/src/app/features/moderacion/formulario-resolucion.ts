@@ -1,17 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { DecisionCaso, ModeracionApi, Resolucion } from '../../core/api/moderacion.api';
+import { DecisionCaso, ModeracionApi, Resolucion, ResolverCaso } from '../../core/api/moderacion.api';
 import { ErrorApi, ProblemDetail } from '../../core/api/problema-api';
 
 /** Mismo límite que el backend (Resolucion.LONGITUD_MAXIMA_JUSTIFICACION). */
 export const LONGITUD_MAXIMA_JUSTIFICACION = 1000;
 
-/**
- * Resolver un caso con justificación: cerrarlo sin acción (HU-17) u ocultar la publicación (HU-18).
- *
- * La interfaz exige la justificación para ahorrar un viaje, pero quien decide es el backend: un
- * 400, un 409 (otro moderador lo resolvió antes) o un 403 se muestran con el detalle que mandó.
- */
 @Component({
   selector: 'app-formulario-resolucion',
   imports: [ReactiveFormsModule],
@@ -34,7 +28,27 @@ export const LONGITUD_MAXIMA_JUSTIFICACION = 1000;
           @if (formulario.controls.decision.value === 'OCULTAR_PUBLICACION') {
             <small class="ayuda">Deja de verse en la cartelera, pero no se borra.</small>
           }
+          <label>
+            <input type="radio" formControlName="decision" value="RESTRINGIR_AUTOR" />
+            Restringir al autor
+          </label>
+          @if (esRestriccion()) {
+            <small class="ayuda">Impide al autor publicar hasta la fecha de fin indicada.</small>
+          }
         </fieldset>
+
+        @if (esRestriccion()) {
+          <label for="res-fecha-fin">Restringir hasta</label>
+          <input
+            id="res-fecha-fin"
+            type="datetime-local"
+            formControlName="fechaFin"
+            required
+          />
+          @if (formulario.controls.fechaFin.touched && fechaFinInvalida()) {
+            <small class="aviso">Indica una fecha y hora futura.</small>
+          }
+        }
 
         <label for="res-justificacion">Justificación</label>
         <textarea
@@ -63,7 +77,8 @@ export const LONGITUD_MAXIMA_JUSTIFICACION = 1000;
   `,
   styles: `
     fieldset label,
-    .ayuda {
+    .ayuda,
+    input[type='datetime-local'] {
       display: block;
     }
     textarea {
@@ -90,42 +105,63 @@ export class FormularioResolucion {
   protected readonly formulario = this.fb.group({
     decision: this.fb.control<DecisionCaso>('SIN_ACCION'),
     justificacion: ['', [Validators.required, Validators.maxLength(LONGITUD_MAXIMA_JUSTIFICACION)]],
+    fechaFin: [''],
   });
 
+  protected esRestriccion(): boolean {
+    return this.formulario.controls.decision.value === 'RESTRINGIR_AUTOR';
+  }
+
   protected textoBoton(): string {
-    return this.formulario.controls.decision.value === 'OCULTAR_PUBLICACION'
-      ? 'Ocultar y cerrar el caso'
-      : 'Cerrar sin acción';
+    switch (this.formulario.controls.decision.value) {
+      case 'OCULTAR_PUBLICACION':
+        return 'Ocultar y cerrar el caso';
+      case 'RESTRINGIR_AUTOR':
+        return 'Restringir y cerrar el caso';
+      default:
+        return 'Cerrar sin acción';
+    }
   }
 
   protected justificacionVacia(): boolean {
     return this.formulario.controls.justificacion.value.trim().length === 0;
   }
 
+  protected fechaFinInvalida(): boolean {
+    if (!this.esRestriccion()) return false;
+    const valor = this.formulario.controls.fechaFin.value.trim();
+    if (!valor) return true;
+    const fecha = new Date(valor);
+    return Number.isNaN(fecha.getTime()) || fecha.getTime() <= Date.now();
+  }
+
   protected enviar(): void {
     this.formulario.markAllAsTouched();
     this.error.set(null);
-    if (this.justificacionVacia() || this.formulario.invalid) {
+    if (this.justificacionVacia() || this.fechaFinInvalida() || this.formulario.invalid) {
       return;
     }
 
+    const pedido: ResolverCaso = {
+      decision: this.formulario.controls.decision.value,
+      justificacion: this.formulario.controls.justificacion.value.trim(),
+      ...(this.esRestriccion()
+        ? { fechaFin: new Date(this.formulario.controls.fechaFin.value).toISOString() }
+        : {}),
+    };
+
     this.enviando.set(true);
-    this.api
-      .resolverCaso(this.casoId(), {
-        decision: this.formulario.controls.decision.value,
-        justificacion: this.formulario.controls.justificacion.value.trim(),
-      })
-      .subscribe({
-        next: (resolucion) => {
-          this.enviando.set(false);
-          this.resuelto.emit(resolucion);
-        },
-        error: (err: unknown) => {
-          this.enviando.set(false);
-          this.error.set(
-            err instanceof ErrorApi ? err.problema : { title: 'Error inesperado', status: 0 },
-          );
-        },
-      });
+    this.api.resolverCaso(this.casoId(), pedido).subscribe({
+      next: (resolucion) => {
+        this.enviando.set(false);
+        this.resuelto.emit(resolucion);
+      },
+      error: (err: unknown) => {
+        this.enviando.set(false);
+        this.error.set(
+          err instanceof ErrorApi ? err.problema : { title: 'Error inesperado', status: 0 },
+        );
+      },
+    });
   }
 }

@@ -36,7 +36,10 @@ public class RestriccionEntidad {
     public static RestriccionEntidad desde(Restriccion restriccion) {
         RestriccionEntidad entidad = new RestriccionEntidad();
         entidad.autorId = restriccion.autorId();
-        entidad.motivo = restriccion.motivo();
+        String motivoRecortado = restriccion.motivo().length() > 500
+                ? restriccion.motivo().substring(0, 500)
+                : restriccion.motivo();
+        entidad.motivo = motivoRecortado;
         entidad.fin = restriccion.fin();
         return entidad;
     }
