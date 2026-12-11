@@ -5,7 +5,7 @@ services:
     environment:
       POSTGRES_DB: publicaciones_db
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
     ports:
       - "5434:5432"
     volumes:
@@ -22,7 +22,7 @@ services:
     environment:
       POSTGRES_DB: moderacion_db
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
     ports:
       - "5433:5432"
     volumes:
@@ -93,7 +93,7 @@ services:
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://moderacion-db:5432/moderacion_db
       SPRING_DATASOURCE_USERNAME: postgres
-      SPRING_DATASOURCE_PASSWORD: postgres
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       SPRING_RABBITMQ_HOST: rabbitmq
       # Las claves se descargan por la red interna; el emisor esperado sigue siendo
       # http://localhost:8180/realms/cartelera, que es el que firma los tokens del navegador.
@@ -103,6 +103,14 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+    # Sano cuando Tomcat acepta conexiones, es decir, cuando Spring terminó de arrancar.
+    # No se pide un endpoint: todos exigen token y cada 401 quedaría en el registro de rechazos.
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "8081"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
 
   publicaciones-service:
     build:
@@ -114,7 +122,7 @@ services:
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://publicaciones-db:5432/publicaciones_db
       SPRING_DATASOURCE_USERNAME: postgres
-      SPRING_DATASOURCE_PASSWORD: postgres
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       SPRING_RABBITMQ_HOST: rabbitmq
       MODERACION_SERVICE_URL: http://moderacion-service:8081
       # Las claves se descargan por la red interna; el emisor esperado sigue siendo
@@ -133,21 +141,41 @@ services:
       rabbitmq:
         condition: service_healthy
       moderacion-service:
-        condition: service_started
+        condition: service_healthy
       minio-init:
         condition: service_completed_successfully
+    # La primera vez carga la siembra antes de abrir el puerto, así que puede tardar más.
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "8080"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+      start_period: 30s
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.0
     container_name: keycloak
     command: start-dev --import-realm
     environment:
-      KC_BOOTSTRAP_ADMIN_USERNAME: admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      # /health/ready en el puerto de gestión (9000, solo dentro de la red de Docker).
+      KC_HEALTH_ENABLED: "true"
     ports:
       - "8180:8080"
     volumes:
       - ./keycloak/import:/opt/keycloak/data/import:ro
+    # La imagen no trae curl ni wget: se pide /health/ready con bash.
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\r\n\r\n' >&3 && grep -q '"UP"' <&3
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
 
   # Cliente Angular servido por nginx; reenvía /api/* a los dos servicios.
   frontend:
@@ -157,9 +185,14 @@ services:
       MODERACION_URL: ${MODERACION_URL:-http://moderacion-service:8081}
     ports:
       - "${FRONTEND_PORT:-4200}:80"
+    # Sin Keycloak listo el login falla, y sin los servicios la primera pantalla da error.
     depends_on:
-      - publicaciones-service
-      - moderacion-service
+      publicaciones-service:
+        condition: service_healthy
+      moderacion-service:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
       interval: 10s
