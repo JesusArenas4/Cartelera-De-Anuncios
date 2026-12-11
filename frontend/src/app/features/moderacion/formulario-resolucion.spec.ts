@@ -72,6 +72,38 @@ describe('FormularioResolucion', () => {
     expect(emitidas).toEqual([decision]);
   });
 
+  it('al elegir ocultar cambia el botón y envía OCULTAR_PUBLICACION', () => {
+    host.querySelector<HTMLInputElement>('input[value="OCULTAR_PUBLICACION"]')!.click();
+    fixture.detectChanges();
+    expect(host.querySelector('button')?.textContent?.trim()).toBe('Ocultar y cerrar el caso');
+    expect(host.querySelector('.ayuda')?.textContent).toContain('no se borra');
+
+    escribir('Es una estafa confirmada.');
+    enviar();
+
+    const peticion = backend.expectOne('/api/moderacion/casos/7/resolucion');
+    expect(peticion.request.body).toEqual({
+      decision: 'OCULTAR_PUBLICACION',
+      justificacion: 'Es una estafa confirmada.',
+    });
+    peticion.flush({
+      casoId: 7,
+      decision: 'OCULTAR_PUBLICACION',
+      moderadorId: 'mod-1',
+      justificacion: 'Es una estafa confirmada.',
+      fecha: '2026-12-10T15:00:00Z',
+    });
+    expect(emitidas.map((r) => r.decision)).toEqual(['OCULTAR_PUBLICACION']);
+  });
+
+  it('ocultar también exige justificación', () => {
+    host.querySelector<HTMLInputElement>('input[value="OCULTAR_PUBLICACION"]')!.click();
+    enviar();
+
+    backend.expectNone('/api/moderacion/casos/7/resolucion');
+    expect(host.querySelector('.aviso')).not.toBeNull();
+  });
+
   it('si otro moderador lo resolvió antes muestra el 409 del backend', () => {
     escribir('Motivo');
     enviar();

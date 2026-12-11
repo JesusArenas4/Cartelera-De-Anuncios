@@ -107,8 +107,12 @@ export function tramosDelTexto(texto: string, evidencias: readonly EvidenciaDeCa
 
       @if (resolucion(); as decision) {
         <p role="status" class="resuelto">
-          Caso cerrado sin acción el {{ decision.fecha | date: 'short' }}. Justificación:
-          {{ decision.justificacion }}
+          @if (decision.decision === 'OCULTAR_PUBLICACION') {
+            Publicación ocultada y caso cerrado
+          } @else {
+            Caso cerrado sin acción
+          }
+          el {{ decision.fecha | date: 'short' }}. Justificación: {{ decision.justificacion }}
         </p>
       } @else if (caso.estado === 'PENDIENTE') {
         <app-formulario-resolucion [casoId]="caso.id" (resuelto)="alResolver($event)" />
