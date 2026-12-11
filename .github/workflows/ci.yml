@@ -28,6 +28,17 @@ jobs:
     env:
       # Perfil con H2: las pruebas no necesitan PostgreSQL.
       SPRING_PROFILES_ACTIVE: test
+      # Para todas las llamadas a mvn: sin barra de progreso de descargas y, ante un 429 o 503 de
+      # Maven Central, hasta 6 reintentos por archivo con espera creciente (desde 10 s).
+      # Van con los dos prefijos: aether.connector (Maven 3.9) y aether.transport (resolver 2.x).
+      MAVEN_ARGS: >-
+        -ntp
+        -Daether.connector.http.retryHandler.count=6
+        -Daether.connector.http.retryHandler.interval=10000
+        -Daether.connector.http.retryHandler.serviceUnavailable=429,503
+        -Daether.transport.http.retryHandler.count=6
+        -Daether.transport.http.retryHandler.interval=10000
+        -Daether.transport.http.retryHandler.serviceUnavailable=429,503
     steps:
       - uses: actions/checkout@v4
 
@@ -35,7 +46,35 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-          cache: maven
+
+      # Caché propia en lugar de `cache: maven`: aquella solo se restaura si el hash del pom.xml es
+      # idéntico, así que cualquier cambio de versión bajaba todo de Maven Central y este responde
+      # 429 (Too Many Requests) a los runners compartidos. Con restore-keys se reutiliza la última
+      # caché del servicio y solo se descarga lo que cambió.
+      - name: Caché de dependencias Maven
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ runner.os }}-${{ matrix.servicio }}-${{ hashFiles(format('{0}/pom.xml', matrix.servicio)) }}
+          restore-keys: |
+            maven-${{ runner.os }}-${{ matrix.servicio }}-
+            maven-${{ runner.os }}-
+
+      # Si Maven Central responde 429, espera y reintenta (30 s, 60 s, 90 s, 120 s). Si después de
+      # los intentos sigue sin bajar algo, el paso siguiente muestra el error real.
+      - name: Descargar dependencias (con reintentos)
+        run: |
+          for intento in 1 2 3 4 5; do
+            if mvn -B dependency:go-offline; then
+              exit 0
+            fi
+            if [ "$intento" -lt 5 ]; then
+              espera=$((intento * 30))
+              echo "Intento $intento falló; reintentando en ${espera} s"
+              sleep "$espera"
+            fi
+          done
+          echo "::warning::No se pudieron descargar todas las dependencias; se intenta compilar igual"
 
       # verify corre las pruebas y exige 70 % de instrucciones cubiertas en dominio
       - name: Compilar y probar
