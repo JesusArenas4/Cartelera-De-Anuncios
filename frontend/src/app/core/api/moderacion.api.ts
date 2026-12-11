@@ -66,6 +66,25 @@ export interface ColaCasos {
   readonly hayMas: boolean;
 }
 
+/** Decisiones con las que se resuelve un caso. HU-18 y HU-19 agregan las suyas. */
+export type DecisionCaso = 'SIN_ACCION';
+
+/** Cuerpo de POST /api/casos/{id}/resolucion (HU-17). El moderador lo pone el backend desde el token. */
+export interface ResolverCaso {
+  readonly decision: DecisionCaso;
+  readonly justificacion: string;
+}
+
+/** La decisión tal como quedó en el registro (HU-17, HU-20). */
+export interface Resolucion {
+  readonly casoId: number;
+  readonly decision: DecisionCaso;
+  readonly moderadorId: string;
+  readonly justificacion: string;
+  /** Instante ISO-8601 de la decisión. */
+  readonly fecha: string;
+}
+
 /**
  * Cliente de moderacion-service. El prefijo /api/moderacion lo resuelve el proxy (desarrollo)
  * o nginx (contenedor), que lo reescriben a /api en el puerto 8081.
@@ -91,5 +110,10 @@ export class ModeracionApi {
   /** La evidencia completa de un caso; solo el moderador (HU-16). */
   detalleCaso(id: number): Observable<DetalleCaso> {
     return this.http.get<DetalleCaso>(`${this.base}/casos/${id}`);
+  }
+
+  /** Resuelve un caso con una decisión y su justificación; solo el moderador (HU-17). */
+  resolverCaso(id: number, pedido: ResolverCaso): Observable<Resolucion> {
+    return this.http.post<Resolucion>(`${this.base}/casos/${id}/resolucion`, pedido);
   }
 }

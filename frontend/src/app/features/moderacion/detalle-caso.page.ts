@@ -1,8 +1,14 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { DetalleCaso, EvidenciaDeCaso, ModeracionApi } from '../../core/api/moderacion.api';
+import {
+  DetalleCaso,
+  EvidenciaDeCaso,
+  ModeracionApi,
+  Resolucion,
+} from '../../core/api/moderacion.api';
 import { ErrorApi, ProblemDetail } from '../../core/api/problema-api';
+import { FormularioResolucion } from './formulario-resolucion';
 
 /** Un pedazo del texto del caso: texto normal o un término que marcó una regla. */
 export interface Tramo {
@@ -42,7 +48,7 @@ export function tramosDelTexto(texto: string, evidencias: readonly EvidenciaDeCa
  */
 @Component({
   selector: 'app-detalle-caso-page',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, FormularioResolucion],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <p><a routerLink="/moderacion">← Volver a la cola</a></p>
@@ -98,6 +104,15 @@ export function tramosDelTexto(texto: string, evidencias: readonly EvidenciaDeCa
           </ul>
         }
       </section>
+
+      @if (resolucion(); as decision) {
+        <p role="status" class="resuelto">
+          Caso cerrado sin acción el {{ decision.fecha | date: 'short' }}. Justificación:
+          {{ decision.justificacion }}
+        </p>
+      } @else if (caso.estado === 'PENDIENTE') {
+        <app-formulario-resolucion [casoId]="caso.id" (resuelto)="alResolver($event)" />
+      }
     } @else {
       <p>Cargando caso…</p>
     }
@@ -125,6 +140,10 @@ export function tramosDelTexto(texto: string, evidencias: readonly EvidenciaDeCa
     .motivo {
       margin: 0.25rem 0 0;
     }
+    .resuelto {
+      background: #e7f5e7;
+      padding: 0.5rem;
+    }
   `,
 })
 export class DetalleCasoPage {
@@ -133,6 +152,8 @@ export class DetalleCasoPage {
 
   protected readonly caso = signal<DetalleCaso | null>(null);
   protected readonly error = signal<ProblemDetail | null>(null);
+  /** La decisión recién tomada (HU-17): el caso ya salió de la cola. */
+  protected readonly resolucion = signal<Resolucion | null>(null);
   protected readonly tramos = computed(() => {
     const caso = this.caso();
     return caso ? tramosDelTexto(caso.texto, caso.evidencias) : [];
@@ -155,5 +176,10 @@ export class DetalleCasoPage {
           error instanceof ErrorApi ? error.problema : { title: 'Error inesperado', status: 0 },
         ),
     });
+  }
+
+  protected alResolver(resolucion: Resolucion): void {
+    this.resolucion.set(resolucion);
+    this.caso.update((caso) => (caso ? { ...caso, estado: 'RESUELTO' } : caso));
   }
 }
