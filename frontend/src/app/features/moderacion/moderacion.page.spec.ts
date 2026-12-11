@@ -145,4 +145,14 @@ describe('ModeracionPage', () => {
 
     backend.expectNone(URL);
   });
+
+  it('enlaza al registro de decisiones', () => {
+    backend.expectOne(URL).flush({ elementos: [], pagina: 0, tamano: 20, totalPendientes: 0, hayMas: false });
+    fixture.detectChanges();
+
+    const enlace = Array.from(host.querySelectorAll('a')).find((a) =>
+      a.textContent?.includes('registro de decisiones'),
+    );
+    expect(enlace?.getAttribute('href')).toBe('/moderacion/decisiones');
+  });
 });
