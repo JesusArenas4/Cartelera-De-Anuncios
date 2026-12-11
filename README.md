@@ -199,9 +199,13 @@ Requiere Node 22 (el mismo del CI).
 
 ## Mediciones de Calidad
 
-Los tres escenarios (RQ-01 Seguridad, RQ-02 Testabilidad y RQ-03 Desempeño), con su resultado, la máquina y el procedimiento para repetirlos, están en **[`docs/mediciones.md`](docs/mediciones.md)**.
+Los tres escenarios, con su resultado, la máquina y el procedimiento para repetirlos, están en **[`docs/mediciones.md`](docs/mediciones.md)**.
 
-La medición de desempeño usa los **5.000 publicaciones** y **20.000 comentarios** que el compose siembra la primera vez (perfil `siembra`) y el guion de k6 [`perf/cartelera.js`](perf/cartelera.js).
+| Escenario | Guion | Detalle |
+| :--- | :--- | :--- |
+| RQ-01 Seguridad | [`seguridad/ataque-rq01.sh`](seguridad/ataque-rq01.sh) (Bash + `curl`, con el sistema levantado) | 21 peticiones de ataque con su resultado esperado y obtenido, y el registro de rechazos |
+| RQ-02 Testabilidad | `./mvnw clean verify -Pdominio` en cada servicio | [`docs/mediciones/rq-02-testabilidad.md`](docs/mediciones/rq-02-testabilidad.md): cobertura, tiempo y defecto inyectado |
+| RQ-03 Desempeño | [`perf/cartelera.js`](perf/cartelera.js) (k6) | 20 clientes durante 60 s sobre las **5.000 publicaciones** y **20.000 comentarios** que el compose siembra la primera vez (perfil `siembra`) |
 
 ---
 
