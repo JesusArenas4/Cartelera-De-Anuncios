@@ -14,6 +14,7 @@ import { ColaModeracionStore } from '../../core/estado/cola-moderacion.store';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1>Moderación</h1>
+    <p><a routerLink="/moderacion/decisiones">Ver el registro de decisiones</a></p>
 
     <p class="contador" role="status" aria-live="polite">
       {{ store.totalPendientes() }}

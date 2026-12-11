@@ -85,6 +85,22 @@ export interface Resolucion {
   readonly fecha: string;
 }
 
+/** Una fila del registro de decisiones (HU-20). */
+export interface DecisionRegistrada extends Resolucion {
+  readonly id: number;
+  readonly publicacionId: number;
+  readonly autorId: string;
+}
+
+/** Una página de GET /api/decisiones, de la más reciente a la más antigua. */
+export interface RegistroDecisiones {
+  readonly elementos: readonly DecisionRegistrada[];
+  readonly pagina: number;
+  readonly tamano: number;
+  readonly total: number;
+  readonly hayMas: boolean;
+}
+
 /**
  * Cliente de moderacion-service. El prefijo /api/moderacion lo resuelve el proxy (desarrollo)
  * o nginx (contenedor), que lo reescriben a /api en el puerto 8081.
@@ -115,5 +131,12 @@ export class ModeracionApi {
   /** Resuelve un caso con una decisión y su justificación; solo el moderador (HU-17). */
   resolverCaso(id: number, pedido: ResolverCaso): Observable<Resolucion> {
     return this.http.post<Resolucion>(`${this.base}/casos/${id}/resolucion`, pedido);
+  }
+
+  /** El registro de decisiones, de la más reciente a la más antigua; solo el moderador (HU-20). */
+  registroDecisiones(pagina = 0, tamano?: number): Observable<RegistroDecisiones> {
+    let params = new HttpParams().set('pagina', pagina);
+    if (tamano !== undefined) params = params.set('tamano', tamano);
+    return this.http.get<RegistroDecisiones>(`${this.base}/decisiones`, { params });
   }
 }
