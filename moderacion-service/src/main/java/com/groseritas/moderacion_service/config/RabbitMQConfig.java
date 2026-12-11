@@ -25,6 +25,12 @@ public class RabbitMQConfig {
     public static final String ROUTING_KEY_CREADA = "publicacion.creada";
 
     /**
+     * CasoResuelto (HU-17): lo emite moderacion-service al resolver un caso. La cola la declara
+     * quien lo consume (publicaciones-service, para ocultar la publicación en HU-18).
+     */
+    public static final String ROUTING_KEY_CASO_RESUELTO = "caso.resuelto";
+
+    /**
      * Cola de fallidos: un evento que no se puede procesar se aparta aquí en lugar de reintentarse
      * para siempre y bloquear a los que vienen detrás.
      */
