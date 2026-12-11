@@ -7,6 +7,13 @@
 | RQ-03 Desempeño, página 1 | p95 < 400 ms y ≥ 80 req/s con 20 clientes durante 60 s | p95 8,9 ms · 4.170 req/s · 0 % errores | Sí | [abajo](#rq-03-desempeño) |
 | RQ-03 Desempeño, página 100 | p95 < 400 ms y ≥ 80 req/s con 20 clientes durante 60 s | p95 9,3 ms · 3.952 req/s · 0 % errores | Sí | [abajo](#rq-03-desempeño) |
 
+## RQ-02 Testabilidad
+
+Medido el 2026-12-10: la suite de dominio cubre 98,5 % (publicaciones) y 100 % (moderación), tarda
+menos de 13 s por servicio y detecta el defecto inyectado nombrando la regla y el texto. Falta una
+prueba por decisión de la resolución, que depende de HU-17. Detalle en
+[`mediciones/rq-02-testabilidad.md`](mediciones/rq-02-testabilidad.md).
+
 ## RQ-03 Desempeño
 
 **Qué se mide:** `GET /api/publicaciones` de publicaciones-service en su contenedor, con 20

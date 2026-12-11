@@ -147,7 +147,8 @@ docker logs --tail 10 moderacion-service
 
 ## Pruebas, Datos de Desempeño y CI/CD
 
-* **Pruebas Unitarias e Integración:** Ejecutar `./mvnw test` dentro de `publicaciones-service` y `moderacion-service` para validar las reglas de negocio aisladas, los controladores REST y la matriz de autorización (`403` ante roles no autorizados).
+* **Pruebas Unitarias e Integración:** Ejecutar `./mvnw verify` (con `SPRING_PROFILES_ACTIVE=test`) dentro de `publicaciones-service` y `moderacion-service` para validar las reglas de negocio aisladas, los controladores REST y la matriz de autorización (`403` ante roles no autorizados).
+* **Solo el dominio:** `./mvnw verify -Pdominio` corre las pruebas de dominio sin Spring, base de datos, red ni contenedores, y falla si cubren menos del 70 % (ver [`docs/mediciones/rq-02-testabilidad.md`](docs/mediciones/rq-02-testabilidad.md)).
 * **Sembrado Masivo de Datos:** El proyecto contempla un guion de carga inicial con **5 000 publicaciones** y **20 000 comentarios** vinculados para validar el rendimiento de paginación y filtrado bajo volumen real.
 * **Integración Continua:** Cada *push* o *Pull Request* dispara el flujo de **GitHub Actions**, bloqueando la integración de ramas que no superen la compilación o las pruebas automatizadas.
 
