@@ -66,13 +66,15 @@ export interface ColaCasos {
   readonly hayMas: boolean;
 }
 
-/** Decisiones con las que se resuelve un caso (HU-17, HU-18). HU-19 agrega la suya. */
-export type DecisionCaso = 'SIN_ACCION' | 'OCULTAR_PUBLICACION';
+/** Decisiones con las que se resuelve un caso (HU-17, HU-18, HU-19). */
+export type DecisionCaso = 'SIN_ACCION' | 'OCULTAR_PUBLICACION' | 'RESTRINGIR_AUTOR';
 
-/** Cuerpo de POST /api/casos/{id}/resolucion (HU-17). El moderador lo pone el backend desde el token. */
+/** Cuerpo de POST /api/casos/{id}/resolucion (HU-17, HU-18, HU-19). El moderador lo pone el backend desde el token. */
 export interface ResolverCaso {
   readonly decision: DecisionCaso;
   readonly justificacion: string;
+  /** Instante ISO-8601 futuro; obligatorio solo cuando decision === 'RESTRINGIR_AUTOR'. */
+  readonly fechaFin?: string;
 }
 
 /** La decisión tal como quedó en el registro (HU-17, HU-20). */

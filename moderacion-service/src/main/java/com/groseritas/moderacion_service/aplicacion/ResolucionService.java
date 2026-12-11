@@ -1,6 +1,7 @@
 package com.groseritas.moderacion_service.aplicacion;
 
 import java.time.Clock;
+import java.time.Instant;
 
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
@@ -16,45 +17,42 @@ import com.groseritas.moderacion_service.infraestructura.persistencia.DecisionEn
 import com.groseritas.moderacion_service.infraestructura.persistencia.RegistroDecisionRepositorio;
 import com.groseritas.moderacion_service.messaging.PublicadorCasoResuelto;
 
-/**
- * Resolver un caso (HU-17, RF-08): valida la decisión con el dominio, saca el caso de la cola,
- * deja la decisión en el registro (RF-10) y avisa con CasoResuelto.
- *
- * Todo en una transacción: o queda el caso resuelto con su fila en el registro, o no queda nada.
- * HU-18 y HU-19 agregan sus decisiones sobre este mismo flujo.
- */
 @Service
 public class ResolucionService {
 
     private final CasoRepositorio casos;
     private final RegistroDecisionRepositorio registro;
     private final PublicadorCasoResuelto eventos;
+    private final RestriccionService restricciones;
     private final Clock reloj;
 
     public ResolucionService(CasoRepositorio casos, RegistroDecisionRepositorio registro,
-            PublicadorCasoResuelto eventos, Clock reloj) {
+            PublicadorCasoResuelto eventos, RestriccionService restricciones, Clock reloj) {
         this.casos = casos;
         this.registro = registro;
         this.eventos = eventos;
+        this.restricciones = restricciones;
         this.reloj = reloj;
     }
 
-    /**
-     * @param moderadorId el {@code sub} del token; nunca un dato del cuerpo de la petición
-     * @throws CasoNoEncontradoException                                                      404
-     * @throws com.groseritas.moderacion_service.dominio.resolucion.JustificacionVaciaException 400
-     * @throws CasoYaResueltoException 409, también cuando otro moderador lo resolvió a la vez
-     */
     @Transactional
     public Resolucion resolver(Long casoId, Decision decision, String justificacion, String moderadorId) {
+        return resolver(casoId, decision, justificacion, null, moderadorId);
+    }
+
+    @Transactional
+    public Resolucion resolver(Long casoId, Decision decision, String justificacion, Instant fechaFin,
+            String moderadorId) {
         CasoEntidad caso = casos.findById(casoId).orElseThrow(() -> new CasoNoEncontradoException(casoId));
         Resolucion resolucion = Resolucion.sobre(caso.getId(), caso.getEstado(), decision, moderadorId,
                 justificacion, reloj.instant());
 
+        if (decision == Decision.RESTRINGIR_AUTOR) {
+            restricciones.restringir(caso.getAutorId(), resolucion.justificacion(), fechaFin);
+        }
+
         caso.marcarResuelto();
         try {
-            // El flush emite el UPDATE con la versión leída: si otro moderador ya resolvió el
-            // caso, no actualiza ninguna fila y Hibernate lo reporta como conflicto.
             casos.saveAndFlush(caso);
         } catch (OptimisticLockingFailureException conflicto) {
             throw new CasoYaResueltoException(casoId);
