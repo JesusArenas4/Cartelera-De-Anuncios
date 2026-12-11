@@ -42,4 +42,11 @@ export const routes: Routes = [
       ),
   },
   { path: '**', redirectTo: inicioSegunRol },
+  {
+    path: 'moderacion/resumen',
+    title: 'Resumen de moderación',
+    canActivate: [soloModerador],
+    loadComponent: () =>
+      import('./features/moderacion/resumen-moderacion.page').then((m) => m.ResumenModeracionPage),
+  },
 ];

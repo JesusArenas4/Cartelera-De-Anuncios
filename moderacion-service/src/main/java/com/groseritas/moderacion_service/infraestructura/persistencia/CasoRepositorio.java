@@ -8,6 +8,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.groseritas.moderacion_service.dominio.caso.EstadoCaso;
+import org.springframework.data.jpa.repository.Query;
 
 public interface CasoRepositorio extends JpaRepository<CasoEntidad, Long> {
 
@@ -21,4 +22,25 @@ public interface CasoRepositorio extends JpaRepository<CasoEntidad, Long> {
      * El índice {@code ix_caso_estado_creado (estado, creado_en)} sirve a esta consulta.
      */
     Page<CasoEntidad> findByEstado(EstadoCaso estado, Pageable pagina);
+
+    @Query("SELECT c.estado AS estado, COUNT(c) AS total FROM CasoEntidad c GROUP BY c.estado")
+    List<ConteoPorEstado> contarPorEstado();
+
+    @Query("""
+            SELECT r.motivo AS motivo, COUNT(DISTINCT c.id) AS total
+            FROM CasoEntidad c JOIN c.reportes r
+            GROUP BY r.motivo
+            ORDER BY COUNT(DISTINCT c.id) DESC, r.motivo ASC
+            """)
+    List<ConteoPorMotivo> contarPorMotivo();
+
+    interface ConteoPorEstado {
+        EstadoCaso getEstado();
+        long getTotal();
+    }
+
+    interface ConteoPorMotivo {
+        String getMotivo();
+        long getTotal();
+    }
 }
