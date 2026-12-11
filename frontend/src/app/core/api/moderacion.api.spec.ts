@@ -53,4 +53,29 @@ describe('ModeracionApi', () => {
     expect(await respuesta).toEqual({ id: 7 });
     backend.verify();
   });
+
+  it('resuelve un caso con POST y solo la decisión y la justificación', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const api = TestBed.inject(ModeracionApi);
+    const backend = TestBed.inject(HttpTestingController);
+
+    const respuesta = firstValueFrom(
+      api.resolverCaso(7, { decision: 'SIN_ACCION', justificacion: 'Uso literal' }),
+    );
+    const peticion = backend.expectOne('/api/moderacion/casos/7/resolucion');
+    expect(peticion.request.method).toBe('POST');
+    expect(peticion.request.body).toEqual({ decision: 'SIN_ACCION', justificacion: 'Uso literal' });
+    peticion.flush({
+      casoId: 7,
+      decision: 'SIN_ACCION',
+      moderadorId: 'mod-1',
+      justificacion: 'Uso literal',
+      fecha: 'x',
+    });
+
+    expect((await respuesta).moderadorId).toBe('mod-1');
+    backend.verify();
+  });
 });

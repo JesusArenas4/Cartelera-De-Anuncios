@@ -150,4 +150,36 @@ describe('DetalleCasoPage', () => {
     backend.expectNone(() => true);
     expect(texto('[role="alert"]')).toBe('El identificador del caso no es válido.');
   });
+
+  it('un caso pendiente se cierra sin acción y muestra la decisión en lugar del formulario', async () => {
+    await crear('7');
+    backend.expectOne('/api/moderacion/casos/7').flush(CASO);
+    fixture.detectChanges();
+
+    const area = host.querySelector<HTMLTextAreaElement>('#res-justificacion')!;
+    area.value = 'Es una oferta real, no una estafa.';
+    area.dispatchEvent(new Event('input'));
+    host.querySelector('app-formulario-resolucion form')!.dispatchEvent(new Event('submit'));
+
+    backend.expectOne('/api/moderacion/casos/7/resolucion').flush({
+      casoId: 7,
+      decision: 'SIN_ACCION',
+      moderadorId: 'mod-1',
+      justificacion: 'Es una oferta real, no una estafa.',
+      fecha: '2026-12-10T15:00:00Z',
+    });
+    fixture.detectChanges();
+
+    expect(texto('.resuelto')).toContain('Es una oferta real, no una estafa.');
+    expect(host.querySelector('app-formulario-resolucion')).toBeNull();
+    expect(texto('.meta')).toContain('Resuelto');
+  });
+
+  it('un caso ya resuelto no muestra el formulario', async () => {
+    await crear('7');
+    backend.expectOne('/api/moderacion/casos/7').flush({ ...CASO, estado: 'RESUELTO' });
+    fixture.detectChanges();
+
+    expect(host.querySelector('app-formulario-resolucion')).toBeNull();
+  });
 });
