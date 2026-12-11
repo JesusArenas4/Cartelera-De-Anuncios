@@ -41,5 +41,12 @@ export const routes: Routes = [
         (m) => m.RegistroDecisionesPage,
       ),
   },
+  {
+    path: 'moderacion/ocultas/:id',
+    title: 'Publicación oculta',
+    canActivate: [soloModerador],
+    loadComponent: () =>
+      import('./features/moderacion/publicacion-oculta.page').then((m) => m.PublicacionOcultaPage),
+  },
   { path: '**', redirectTo: inicioSegunRol },
 ];

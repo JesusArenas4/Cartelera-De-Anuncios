@@ -4,12 +4,19 @@ import { RouterLink } from '@angular/router';
 import { ModeracionApi, RegistroDecisiones } from '../../core/api/moderacion.api';
 import { ErrorApi, ProblemDetail } from '../../core/api/problema-api';
 
+/** Cómo se lee cada decisión; una que todavía no esté aquí sale con su nombre del backend. */
+const ETIQUETAS: Readonly<Record<string, string>> = {
+  SIN_ACCION: 'Sin acción',
+  OCULTAR_PUBLICACION: 'Ocultar publicación',
+};
+
 /** Cuántas decisiones se piden por página. */
 export const TAMANO_PAGINA_REGISTRO = 20;
 
 /**
  * Registro de decisiones (HU-20, RF-10): qué se decidió, quién, por qué, cuándo y sobre qué caso,
- * de la más reciente a la más antigua. Es de solo lectura: no hay ningún control para editar ni
+ * de la más reciente a la más antigua. Una decisión de ocultar enlaza a la publicación retirada
+ * (HU-21). Es de solo lectura: no hay ningún control para editar ni
  * borrar una decisión, porque el backend tampoco lo permite.
  */
 @Component({
@@ -59,7 +66,14 @@ export const TAMANO_PAGINA_REGISTRO = 20;
                   <a [routerLink]="['/moderacion/casos', decision.casoId]"
                     >Caso #{{ decision.casoId }}</a
                   >
-                  <small> · publicación #{{ decision.publicacionId }}</small>
+                  @if (decision.decision === 'OCULTAR_PUBLICACION') {
+                    ·
+                    <a class="oculta" [routerLink]="['/moderacion/ocultas', decision.publicacionId]"
+                      >ver publicación oculta #{{ decision.publicacionId }}</a
+                    >
+                  } @else {
+                    <small> · publicación #{{ decision.publicacionId }}</small>
+                  }
                 </td>
               </tr>
             }
@@ -128,6 +142,6 @@ export class RegistroDecisionesPage {
   }
 
   protected etiqueta(decision: string): string {
-    return decision === 'SIN_ACCION' ? 'Sin acción' : decision;
+    return ETIQUETAS[decision] ?? decision;
   }
 }
